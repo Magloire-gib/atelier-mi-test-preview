@@ -306,7 +306,7 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 
 <script>
 let DB_KEY = "atelierMI_full_v1";
-const emptyDB = {clients:[],devices:[],interventions:[],diagnostics:[],knowledge:[],stock:[],invoices:[]};
+const emptyDB = {clients:[],devices:[],interventions:[],diagnostics:[],knowledge:[],stock:[],invoices:[],auditLog:[]};
 let db = loadDB();
 let currentPage = "dashboard";
 let editing = null;
@@ -339,6 +339,15 @@ function loadDB(){
 
 function setAtelierCurrentUser(user){ currentUser=user; }
 window.setAtelierCurrentUser=setAtelierCurrentUser;
+function addAuditEntry(action,collectionKey,item,previous=null){
+ if(!currentUser?.uid)return;
+ const labels={clients:"Client",devices:"Appareil",interventions:"Intervention",diagnostics:"Diagnostic",knowledge:"Fiche technique",stock:"Article de stock",invoices:"Devis / facture"};
+ const actorName=[window.atelierProfile?.firstName,window.atelierProfile?.lastName].filter(Boolean).join(" ")||currentUser.displayName||currentUser.email||"Utilisateur";
+ const itemName=item?.name||item?.title||item?.problem||item?.symptom||(item?.brand&&[item.brand,item.model].filter(Boolean).join(" "))||labels[collectionKey]||"Élément";
+ db.auditLog=Array.isArray(db.auditLog)?db.auditLog:[];
+ db.auditLog.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),action,collection:collectionKey,collectionLabel:labels[collectionKey]||collectionKey,itemId:item?.id??null,itemLabel:String(itemName).slice(0,140),actor:actorName,actorEmail:currentUser.email||"",at:new Date().toISOString(),previous:previous?JSON.parse(JSON.stringify(previous)):null});
+ db.auditLog=db.auditLog.slice(0,500);
+}
 function saveDB(){
  if(!currentUser || !currentUser.uid) return;
  localStorage.setItem(DB_KEY,JSON.stringify(db));
@@ -502,7 +511,14 @@ function openForm(key,id=null){
  document.getElementById("modal").classList.add("show");
 }
 function closeForm(){document.getElementById("modal").classList.remove("show");document.getElementById("dataForm").reset();editing=null;activeCollection=null;}
-function removeItem(key,id){if(key==="clients"&&db.devices.some(x=>String(x.clientId)===String(id))){alert("Ce client possède des appareils enregistrés. Supprime ou réattribue d'abord ses appareils et historiques.");return;}if(key==="devices"&&(db.interventions.some(x=>String(x.deviceId)===String(id))||db.diagnostics.some(x=>String(x.deviceId)===String(id)))){alert("Cet appareil est lié à un diagnostic ou une intervention. Conserve-le pour préserver l'historique.");return;}if(!confirm("Confirmer la suppression de cet élément ?"))return;db[key]=db[key].filter(x=>x.id!==id);saveDB();render();toast("Élément supprimé.");}
+function removeItem(key,id){
+ if(key==="clients"&&db.devices.some(x=>String(x.clientId)===String(id))){alert("Ce client possède des appareils enregistrés. Supprime ou réattribue d'abord ses appareils et historiques.");return;}
+ if(key==="devices"&&(db.interventions.some(x=>String(x.deviceId)===String(id))||db.diagnostics.some(x=>String(x.deviceId)===String(id)))){alert("Cet appareil est lié à un diagnostic ou une intervention. Conserve-le pour préserver l'historique.");return;}
+ if(!confirm("Confirmer la suppression de cet élément ?"))return;
+ const item=db[key].find(x=>String(x.id)===String(id));
+ if(item)addAuditEntry("Suppression",key,item);
+ db[key]=db[key].filter(x=>x.id!==id);saveDB();render();toast("Élément supprimé.");
+}
 document.getElementById("dataForm").addEventListener("submit",e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(e.target).entries());
  if(activeCollection==="devices"){const cl=db.clients.find(x=>String(x.id)===String(data.clientId));data.client=cl?.name||"";}
@@ -510,8 +526,10 @@ document.getElementById("dataForm").addEventListener("submit",e=>{
  if(activeCollection==="interventions"){const d=db.devices.find(x=>String(x.id)===String(data.deviceId));const cl=db.clients.find(x=>String(x.id)===String(d?.clientId));data.clientId=cl?.id||"";data.client=cl?.name||"";data.phone=cl?.phone||"";data.device=d?[d.brand,d.model].filter(Boolean).join(" "):"";data.brandmodel=data.device;const dg=db.diagnostics.find(x=>String(x.id)===String(data.diagnosticId));if(dg){data.diagnosis=[dg.cause,dg.solution].filter(Boolean).join(" — ");}}
  if(activeCollection==="invoices"){const j=db.interventions.find(x=>String(x.id)===String(data.interventionId));const d=db.devices.find(x=>String(x.id)===String(j?.deviceId));const cl=db.clients.find(x=>String(x.id)===String(d?.clientId));data.client=cl?.name||"";if(!data.description)data.description=j?.problem||j?.work||"Prestation de maintenance";}
  if(activeCollection==="stock"||activeCollection==="invoices"||activeCollection==="interventions")for(const k of ["quantity","minimum","unitPrice","amount","cost"])if(data[k]!==undefined)data[k]=Number(data[k]||0);
- if(editing){const i=db[activeCollection].findIndex(x=>x.id===editing);if(i>=0)db[activeCollection][i]={...db[activeCollection][i],...data};}
- else db[activeCollection].unshift({id:Date.now(),createdAt:new Date().toISOString(),...data});
+ if(editing){
+  const i=db[activeCollection].findIndex(x=>x.id===editing);
+  if(i>=0){const previous=JSON.parse(JSON.stringify(db[activeCollection][i]));db[activeCollection][i]={...db[activeCollection][i],...data};addAuditEntry("Modification",activeCollection,db[activeCollection][i],previous);}
+ }else{const created={id:Date.now(),createdAt:new Date().toISOString(),...data};db[activeCollection].unshift(created);addAuditEntry("Création",activeCollection,created);}
  saveDB();closeForm();render();toast("Enregistrement effectué.");
 });
 document.getElementById("modalClose").onclick=closeForm;
@@ -567,7 +585,8 @@ function renderSettings(){
  <section class="panel"><h3>Sauvegarder les données</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Télécharge une copie de tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures.</p><button class="btn" onclick="exportData()">Télécharger une sauvegarde</button></section>
  <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
  <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
- <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>`);
+ <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>
+ <section class="panel"><div class="panel-head"><h3>Historique des opérations</h3><span class="badge">${(db.auditLog||[]).length} opération(s)</span></div><p style="color:var(--muted);font-size:12px;line-height:1.6">Les créations, modifications et suppressions sont enregistrées automatiquement avec le compte utilisateur et la date. Les 500 opérations les plus récentes sont conservées.</p>${(db.auditLog||[]).length?`<div class="table-wrap"><table><thead><tr><th>Date et heure</th><th>Utilisateur</th><th>Opération</th><th>Élément</th></tr></thead><tbody>${db.auditLog.slice(0,50).map(entry=>`<tr><td>${esc(new Date(entry.at).toLocaleString("fr-FR"))}</td><td>${esc(entry.actor||entry.actorEmail||"Utilisateur")}</td><td>${esc(entry.action)} — ${esc(entry.collectionLabel||entry.collection)}</td><td>${esc(entry.itemLabel||"Élément")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Aucune opération enregistrée pour le moment. Les prochaines créations, modifications et suppressions apparaîtront ici.</div>`}</section>`);
  window.refreshAtelierWorkspaceSyncStatus?.();
 }
 window.toggleProfileEdit=(editing)=>{window.profileEditMode=editing;renderSettings();};
@@ -635,7 +654,7 @@ try{
   console.warn("Cache hors connexion Firestore non activé (mode multi-onglet ou navigateur non compatible).",error);
 }
 
-const workspaceCollections=["clients","devices","interventions","diagnostics","knowledge","stock","invoices"];
+const workspaceCollections=["clients","devices","interventions","diagnostics","knowledge","stock","invoices","auditLog"];
 let workspaceUnsubscribers=[];
 let workspaceSyncReady=false;
 let workspaceSyncTimer=null;
