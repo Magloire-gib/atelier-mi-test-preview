@@ -345,7 +345,7 @@ function addAuditEntry(action,collectionKey,item,previous=null){
  const actorName=[window.atelierProfile?.firstName,window.atelierProfile?.lastName].filter(Boolean).join(" ")||currentUser.displayName||currentUser.email||"Utilisateur";
  const itemName=item?.name||item?.title||item?.problem||item?.symptom||(item?.brand&&[item.brand,item.model].filter(Boolean).join(" "))||labels[collectionKey]||"Élément";
  db.auditLog=Array.isArray(db.auditLog)?db.auditLog:[];
- db.auditLog.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),action,collection:collectionKey,collectionLabel:labels[collectionKey]||collectionKey,itemId:item?.id??null,itemLabel:String(itemName).slice(0,140),actor:actorName,actorEmail:currentUser.email||"",at:new Date().toISOString(),previous:previous?JSON.parse(JSON.stringify(previous)):null});
+ db.auditLog.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),action,collection:collectionKey,collectionLabel:labels[collectionKey]||collectionKey,itemId:item?.id??null,itemLabel:String(itemName).slice(0,140),actor:actorName,actorEmail:currentUser.email||"",at:new Date().toISOString()});
  db.auditLog=db.auditLog.slice(0,500);
 }
 function saveDB(){
