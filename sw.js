@@ -1,4 +1,4 @@
-const CACHE_NAME = "atelier-mi-pwa-v20";
+const CACHE_NAME = "atelier-mi-pwa-v21";
 const APP_FILES = [
   "./",
   "./index.html",
