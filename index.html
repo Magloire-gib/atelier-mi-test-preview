@@ -451,7 +451,7 @@ document.getElementById("dataForm").addEventListener("submit",e=>{
 document.getElementById("modalClose").onclick=closeForm;
 document.getElementById("cancelForm").onclick=closeForm;
 document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeForm();});
-function navigate(p){currentPage=p;render();}
+function navigate(p){currentPage=p;window.currentPage=p;render();}
 document.getElementById("navigation").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)navigate(b.dataset.page);});
 document.getElementById("headerAdd").onclick=()=>{if(config[currentPage])openForm(currentPage);};
 
