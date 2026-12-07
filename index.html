@@ -341,6 +341,7 @@ window.setAtelierCurrentUser=setAtelierCurrentUser;
 function saveDB(){
  if(!currentUser || !currentUser.uid) return;
  localStorage.setItem(DB_KEY,JSON.stringify(db));
+ if(typeof window.scheduleAtelierCloudSync==="function") window.scheduleAtelierCloudSync();
 }
 function switchUserData(uid){
  const legacyKey="atelierMI_full_v1";
@@ -541,9 +542,10 @@ function renderSettings(){
   <div class="form-group full"><label>Téléphone (facultatif)</label><input name="phone" value="${esc(p.phone||"")}" maxlength="30" placeholder="Ton numéro de téléphone"></div>
   <div class="form-group full"><button class="btn" type="submit">Enregistrer mon profil</button><p id="profileMessage" class="auth-message" aria-live="polite"></p></div>
  </form></section>
+ <section class="panel"><div class="panel-head"><h3>Synchronisation en ligne</h3><span class="badge" id="syncStateLabel">Préparation...</span></div><p id="syncStateDescription" style="color:var(--muted);font-size:12px;line-height:1.6">Préparation de la synchronisation de tes données personnelles avec ton compte.</p><p style="font-size:12px;line-height:1.6">Tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures seront associés à ton compte. Tu pourras les retrouver sur un autre appareil en te connectant avec la même adresse e-mail. Les modifications faites hors connexion seront mises en attente et envoyées au retour d'Internet.</p></section>
  <section class="panel"><h3>Sauvegarder les données</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Télécharge une copie de tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures.</p><button class="btn" onclick="exportData()">Télécharger une sauvegarde</button></section>
  <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
- <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.1<br>Les données de travail sont actuellement conservées localement sur cet appareil et séparées par compte. La synchronisation cloud des clients et interventions sera ajoutée dans une prochaine étape.</p></section>
+ <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
  <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>`);
 }
 function exportData(){
@@ -580,7 +582,8 @@ import {
   signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  getFirestore, doc, setDoc, getDoc
+  getFirestore, doc, setDoc, getDoc, collection, getDocsFromServer,
+  onSnapshot, enableIndexedDbPersistence, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -598,6 +601,130 @@ const firestore=getFirestore(app);
 window.firebaseApp=app;
 window.firebaseAuth=auth;
 window.firebaseDB=firestore;
+
+// Cache Firestore sur cet appareil : permet de conserver les données et de mettre
+// les écritures en attente lorsque l'appareil est temporairement hors connexion.
+let persistenceReady=false;
+try{
+  await enableIndexedDbPersistence(firestore);
+  persistenceReady=true;
+}catch(error){
+  console.warn("Cache hors connexion Firestore non activé (mode multi-onglet ou navigateur non compatible).",error);
+}
+
+const workspaceCollections=["clients","devices","interventions","diagnostics","knowledge","stock","invoices"];
+let workspaceUnsubscribers=[];
+let workspaceSyncReady=false;
+let workspaceSyncTimer=null;
+let workspaceSyncRunning=false;
+let workspaceSyncAgain=false;
+
+function updateWorkspaceSyncStatus(state,description){
+  const label=document.getElementById("syncStateLabel");
+  const detail=document.getElementById("syncStateDescription");
+  if(label){label.textContent=state;label.className="badge "+(state==="Synchronisé"?"green":state==="Hors connexion"?"orange":"");}
+  if(detail)detail.textContent=description;
+}
+function workspaceRef(uid,key){
+  return doc(firestore,"users",uid,"workspace",key);
+}
+function stopWorkspaceListeners(){
+  workspaceUnsubscribers.forEach(unsubscribe=>{try{unsubscribe();}catch(e){}});
+  workspaceUnsubscribers=[];
+}
+async function writeWorkspaceSnapshot(uid){
+  if(!auth.currentUser||auth.currentUser.uid!==uid||!workspaceSyncReady)return;
+  if(workspaceSyncRunning){workspaceSyncAgain=true;return;}
+  workspaceSyncRunning=true;
+  updateWorkspaceSyncStatus("Synchronisation...","Envoi des dernières modifications vers ton espace privé.");
+  try{
+    const writes=workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
+      items:Array.isArray(db[key])?db[key]:[],
+      updatedAt:serverTimestamp()
+    }));
+    await Promise.all(writes);
+    updateWorkspaceSyncStatus("Synchronisé","Toutes les données de cet espace sont à jour sur Firebase.");
+  }catch(error){
+    console.error("Atelier MI : synchronisation en attente",error);
+    updateWorkspaceSyncStatus(navigator.onLine?"En attente":"Hors connexion",
+      navigator.onLine?"Les modifications sont conservées sur cet appareil. La synchronisation sera réessayée automatiquement.":"Tes modifications restent enregistrées sur cet appareil et seront envoyées au retour d'Internet.");
+  }finally{
+    workspaceSyncRunning=false;
+    if(workspaceSyncAgain){workspaceSyncAgain=false;writeWorkspaceSnapshot(uid);}
+  }
+}
+function scheduleWorkspaceSync(){
+  if(!workspaceSyncReady||!auth.currentUser)return;
+  clearTimeout(workspaceSyncTimer);
+  workspaceSyncTimer=setTimeout(()=>writeWorkspaceSnapshot(auth.currentUser.uid),650);
+}
+window.scheduleAtelierCloudSync=scheduleWorkspaceSync;
+
+async function initializeWorkspaceSync(user){
+  const uid=user.uid;
+  workspaceSyncReady=false;
+  stopWorkspaceListeners();
+  updateWorkspaceSyncStatus("Connexion au cloud...","Vérification des données associées à ton compte.");
+  try{
+    const remote=await getDocsFromServer(collection(firestore,"users",uid,"workspace"));
+    if(remote.empty){
+      // Premier démarrage : envoyer les données locales existantes sans les effacer.
+      updateWorkspaceSyncStatus("Premier transfert...","Création de ton espace cloud personnel.");
+      await Promise.all(workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
+        items:Array.isArray(db[key])?db[key]:[],
+        updatedAt:serverTimestamp()
+      })));
+    }else{
+      const cloudData={...emptyDB};
+      remote.forEach(item=>{
+        if(workspaceCollections.includes(item.id)){
+          const values=item.data()?.items;
+          cloudData[item.id]=Array.isArray(values)?values:[];
+        }
+      });
+      db=normalizeDB(cloudData);
+      localStorage.setItem(DB_KEY,JSON.stringify(db));
+      render();
+      // Les éventuelles collections absentes d'une ancienne version sont créées.
+      const present=new Set(remote.docs.map(item=>item.id));
+      await Promise.all(workspaceCollections.filter(key=>!present.has(key)).map(key=>setDoc(workspaceRef(uid,key),{
+        items:[],updatedAt:serverTimestamp()
+      })));
+    }
+    workspaceSyncReady=true;
+    workspaceUnsubscribers=workspaceCollections.map(key=>onSnapshot(
+      workspaceRef(uid,key),
+      {includeMetadataChanges:true},
+      snapshot=>{
+        if(!snapshot.exists()||snapshot.metadata.hasPendingWrites)return;
+        const values=snapshot.data()?.items;
+        db[key]=Array.isArray(values)?values:[];
+        localStorage.setItem(DB_KEY,JSON.stringify(db));
+        render();
+        updateWorkspaceSyncStatus("Synchronisé","Les données de ton compte sont synchronisées. Les changements effectués sur un autre appareil seront récupérés automatiquement.");
+      },
+      error=>{
+        console.error("Atelier MI : écoute cloud interrompue",error);
+        updateWorkspaceSyncStatus(navigator.onLine?"Connexion instable":"Hors connexion",
+          "Les données locales restent disponibles. La synchronisation reprendra dès que possible.");
+      }
+    ));
+    updateWorkspaceSyncStatus("Synchronisé",persistenceReady
+      ?"Synchronisation active. Les modifications hors connexion seront mises en attente."
+      :"Synchronisation active lorsque l'appareil est connecté à Internet.");
+  }catch(error){
+    console.error("Atelier MI : initialisation cloud impossible",error);
+    workspaceSyncReady=false;
+    updateWorkspaceSyncStatus(navigator.onLine?"Connexion au cloud impossible":"Hors connexion",
+      "Tes données locales sont conservées. Atelier MI réessaiera la synchronisation lorsque la connexion sera disponible.");
+  }
+}
+window.addEventListener("online",()=>{
+  if(auth.currentUser)initializeWorkspaceSync(auth.currentUser);
+});
+window.addEventListener("offline",()=>{
+  updateWorkspaceSyncStatus("Hors connexion","Tu peux continuer à travailler. Les modifications seront synchronisées au retour d'Internet.");
+});
 
 const authScreen=document.getElementById("authScreen");
 const appShell=document.querySelector(".app");
@@ -734,6 +861,7 @@ onAuthStateChanged(auth,async user=>{
     document.getElementById("authStatus").textContent="● "+(user.email||"Connecté");
     document.getElementById("authButton").textContent="Déconnexion";
     window.switchUserData(user.uid);
+    await initializeWorkspaceSync(user);
     try{
       const profileSnap=await getDoc(doc(firestore,"users",user.uid,"profile","main"));
       if(profileSnap.exists()){
@@ -760,6 +888,9 @@ onAuthStateChanged(auth,async user=>{
     document.getElementById("authStatus").textContent="● Déconnecté";
     document.getElementById("authButton").textContent="Connexion";
     window.atelierProfile=null;
+    workspaceSyncReady=false;
+    stopWorkspaceListeners();
+    updateWorkspaceSyncStatus("Déconnecté","Connecte-toi pour accéder à la synchronisation de tes données.");
     showView("welcome");
   }
   // L'écran de chargement ne disparaît qu'une fois l'écran définitif prêt.
