@@ -779,9 +779,14 @@ async function initializeWorkspaceSync(user){
   }
 }
 window.addEventListener("online",()=>{
-  // Si la synchronisation était déjà initialisée, Firestore vide lui-même sa file
-  // d'attente. On ne recharge pas le cloud par-dessus des modifications locales.
-  if(auth.currentUser&&!workspaceSyncReady)initializeWorkspaceSync(auth.currentUser);
+  if(!auth.currentUser)return;
+  // Une initialisation interrompue est reprise ; sinon, renvoyer les modifications
+  // locales qui seraient encore en attente après une erreur réseau.
+  if(!workspaceSyncReady){
+    initializeWorkspaceSync(auth.currentUser);
+  }else if(localStorage.getItem("atelierMI_cloud_pending_"+auth.currentUser.uid+"_v1")==="1"){
+    scheduleWorkspaceSync();
+  }
 });
 window.addEventListener("offline",()=>{
   updateWorkspaceSyncStatus("Hors connexion","Tu peux continuer à travailler. Les modifications seront synchronisées au retour d'Internet.");
