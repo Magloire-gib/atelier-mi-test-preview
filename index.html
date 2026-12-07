@@ -257,6 +257,7 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
         <form id="loginForm" class="auth-form">
           <div class="form-group"><label for="loginEmail">Adresse e-mail *</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="exemple@email.com"></div>
           <div class="form-group"><label for="loginPassword">Mot de passe *</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Ton mot de passe"></div>
+          <button class="auth-back" id="forgotPasswordButton" type="button" style="justify-self:start;padding:0;color:#ffad33">Mot de passe oublié ?</button>
           <p class="auth-message" id="loginMessage" aria-live="polite"></p>
           <button class="btn" id="loginSubmit" type="submit">Se connecter</button>
         </form>
@@ -591,7 +592,7 @@ try {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, updateProfile
+  signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   getFirestore, doc, setDoc, getDoc, collection, getDocsFromServer,
@@ -804,6 +805,45 @@ document.getElementById("registerForm").addEventListener("submit",async event=>{
     console.error(error);
   }finally{
     submit.disabled=false;submit.textContent="Créer mon compte";
+  }
+});
+
+document.getElementById("forgotPasswordButton").addEventListener("click",async()=>{
+  const emailInput=document.getElementById("loginEmail");
+  const message=document.getElementById("loginMessage");
+  const button=document.getElementById("forgotPasswordButton");
+  const email=emailInput.value.trim();
+  message.textContent="";
+  if(!email){
+    message.textContent="Saisis d'abord ton adresse e-mail dans le champ ci-dessus.";
+    emailInput.focus();
+    return;
+  }
+  if(!emailInput.checkValidity()){
+    message.textContent="Saisis une adresse e-mail valide.";
+    emailInput.focus();
+    return;
+  }
+  button.disabled=true;
+  button.textContent="Envoi en cours...";
+  try{
+    auth.languageCode="fr";
+    await sendPasswordResetEmail(auth,email);
+    message.textContent="Si un compte correspond à cette adresse, un e-mail de réinitialisation a été envoyé. Vérifie aussi tes courriers indésirables.";
+  }catch(error){
+    console.error("Atelier MI : envoi du lien de réinitialisation impossible",error);
+    if(error?.code==="auth/invalid-email"){
+      message.textContent="L'adresse e-mail n'est pas valide.";
+    }else if(error?.code==="auth/network-request-failed"){
+      message.textContent="Connexion Internet indisponible. Réessaie lorsque tu seras connecté.";
+    }else if(error?.code==="auth/too-many-requests"){
+      message.textContent="Trop de demandes. Patiente un moment avant de réessayer.";
+    }else{
+      message.textContent="Impossible d'envoyer le lien pour le moment. Vérifie ta connexion et réessaie.";
+    }
+  }finally{
+    button.disabled=false;
+    button.textContent="Mot de passe oublié ?";
   }
 });
 
