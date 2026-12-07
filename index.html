@@ -282,7 +282,8 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
     <button data-page="stock" title="Stock"><span class="ico">▦</span>Stock</button>
     <button data-page="invoices"><span class="ico">▧</span>Devis & factures</button>
     <button data-page="reports" title="Rapports"><span class="ico">▥</span>Rapports</button>
-    <button data-page="settings" title="Paramètres"><span class="ico">⚙</span>Sauvegarde</button>
+    <button data-page="account" title="Mon compte"><span class="ico">👤</span>Mon compte</button>
+    <button data-page="settings" title="Paramètres"><span class="ico">⚙</span>Paramètres</button>
   </nav>
   <div class="sidebar-bottom">Atelier MI · Version 1.0<br>Vos interventions, organisées.</div>
 </aside>
@@ -557,7 +558,7 @@ function renderReports(){
  <section class="panel" style="margin-top:16px"><div class="panel-head"><h3>État des interventions</h3><button class="btn secondary small" onclick="window.print()">Imprimer le rapport</button></div>
  ${db.interventions.length?tableHTML("interventions",db.interventions,false):`<div class="empty">Aucune donnée disponible.</div>`}</section>`);
 }
-function renderSettings(){
+function renderAccount(){
  const p=window.atelierProfile||{};
  const editing=window.profileEditMode===true;
  const shown=(value)=>value?esc(value):'<span style="color:var(--muted)">Non renseigné</span>';
@@ -580,10 +581,12 @@ function renderSettings(){
   <div class="report-box"><span style="font-size:11px;color:var(--muted)">Entreprise / atelier</span><div style="font-size:14px;margin-top:7px">${shown(p.company)}</div></div>
   <div class="report-box"><span style="font-size:11px;color:var(--muted)">Téléphone</span><div style="font-size:14px;margin-top:7px">${shown(p.phone)}</div></div>
  </div>`;
- page("Mon espace et paramètres","Gère ton profil professionnel et tes sauvegardes.",`
+ page("Mon compte","Gère ta photo de profil et tes informations personnelles.",`
  <section class="panel"><div class="panel-head"><div><h3>Mon profil professionnel</h3><span class="badge green">Compte connecté</span></div>${editing?'<button class="btn secondary small" type="button" onclick="window.toggleProfileEdit(false)">Annuler</button>':'<button class="btn small" type="button" onclick="window.toggleProfileEdit(true)">Modifier le profil</button>'}</div>
  <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
  ${profileContent}</section>
+function renderSettings(){
+ page("Paramètres","Gère les sauvegardes, l'historique et les réglages de ton espace Atelier MI.",`
  <section class="panel"><div class="panel-head"><h3>Synchronisation en ligne</h3><span class="badge" id="syncStateLabel">Préparation...</span></div><p id="syncStateDescription" style="color:var(--muted);font-size:12px;line-height:1.6">Préparation de la synchronisation de tes données personnelles avec ton compte.</p><p style="font-size:12px;line-height:1.6">Tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures seront associés à ton compte. Tu pourras les retrouver sur un autre appareil en te connectant avec la même adresse e-mail. Les modifications faites hors connexion seront mises en attente et envoyées au retour d'Internet.</p></section>
  <section class="panel"><h3>Sauvegarde automatique</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Atelier MI conserve automatiquement dans ton espace privé Firebase une copie quotidienne de l’état précédent tes mises à jour. Les sept dernières sauvegardes quotidiennes sont conservées pour chaque catégorie de données. Cette protection nécessite une connexion Internet.</p><p id="autoBackupState" style="font-size:12px;color:var(--muted)">La prochaine sauvegarde sera créée lors d’une synchronisation en ligne.</p></section>
  <section class="panel"><div class="panel-head"><h3>Historique des opérations</h3><span class="badge">${(db.auditLog||[]).length} opération(s)</span></div><p style="color:var(--muted);font-size:12px;line-height:1.6">Les créations, modifications et suppressions sont enregistrées automatiquement avec le compte utilisateur et la date. Les 500 opérations les plus récentes sont conservées.</p>${(db.auditLog||[]).length ? '<div class="table-wrap"><table><thead><tr><th>Date et heure</th><th>Utilisateur</th><th>Opération</th><th>Élément</th></tr></thead><tbody>'+db.auditLog.slice(0,50).map(entry=>'<tr><td>'+esc(new Date(entry.at).toLocaleString("fr-FR"))+'</td><td>'+esc(entry.actor||entry.actorEmail||"Utilisateur")+'</td><td>'+esc(entry.action)+' — '+esc(entry.collectionLabel||entry.collection)+'</td><td>'+esc(entry.itemLabel||"Élément")+'</td></tr>').join("")+'</tbody></table></div>' : '<div class="empty">Aucune opération enregistrée pour le moment. Les prochaines créations, modifications et suppressions apparaîtront ici.</div>'}</section>
@@ -591,7 +594,8 @@ function renderSettings(){
  <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
  <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
  <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>
-`);
+
+ `);
  window.refreshAtelierWorkspaceSyncStatus?.();
 }
 window.toggleProfileEdit=(editing)=>{window.profileEditMode=editing;renderSettings();};
@@ -1117,7 +1121,7 @@ onAuthStateChanged(auth,async user=>{
         firstName:user.displayName||"",lastName:"",email:user.email||"",company:"",phone:""
       };
     }
-    if(window.currentPage==="settings")window.renderSettings?.();
+    if(window.currentPage==="account")window.renderAccount?.();
   }else{
     window.currentUser=null;
     appShell.style.display="none";
