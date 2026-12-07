@@ -281,6 +281,8 @@ function loadDB(){
  }
 }
 
+function setAtelierCurrentUser(user){ currentUser=user; }
+window.setAtelierCurrentUser=setAtelierCurrentUser;
 function saveDB(){
  if(!currentUser || !currentUser.uid) return;
  localStorage.setItem(DB_KEY,JSON.stringify(db));
@@ -590,6 +592,7 @@ document.getElementById("registerForm").addEventListener("submit",async event=>{
   try{
     const credential=await createUserWithEmailAndPassword(auth,email,password);
     const profile={lastName,firstName,email,company,phone,createdAt:new Date().toISOString()};
+    localStorage.setItem("atelierMI_profile_"+credential.user.uid,JSON.stringify(profile));
     await updateProfile(credential.user,{displayName:[firstName,lastName].filter(Boolean).join(" ")});
     try{
       await setDoc(doc(firestore,"users",credential.user.uid,"profile","main"),profile);
@@ -665,6 +668,7 @@ document.addEventListener("submit",async event=>{
 
 onAuthStateChanged(auth,async user=>{
   window.currentUser=user;
+  window.setAtelierCurrentUser(user);
   if(user){
     authScreen.classList.add("hidden");
     appShell.style.display="flex";
