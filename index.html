@@ -15,7 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;height:100vh;height:100dvh;overflow:hidden}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-.app{height:100vh;height:100dvh;min-height:0;display:flex}
+.app{height:100vh;height:100dvh;min-height:0;display:none}
 .sidebar{width:250px;background:#101010;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20;overflow:hidden;overscroll-behavior:contain;touch-action:pan-x}
 .brand{padding:5px 10px 24px;border-bottom:1px solid var(--line);margin-bottom:18px}
 .brand h1{font-size:23px;letter-spacing:1px;margin:0}.brand h1 span{color:var(--blue)}
@@ -119,6 +119,36 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
  .main{margin:0;width:100%;padding:0}.panel,.stat{background:white;color:black;border:1px solid #ccc;break-inside:avoid}
  th,td{color:black;border-color:#ccc}th{background:#eee}
 }
+
+/* ÉCRAN D'AUTHENTIFICATION */
+.app{display:none}
+.auth-screen{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 15% 10%,#38200b 0,transparent 35%),radial-gradient(circle at 90% 90%,#25170b 0,transparent 32%),#090909}
+.auth-card{width:min(470px,100%);background:#171717;border:1px solid #39312a;border-radius:22px;overflow:hidden;box-shadow:0 24px 80px #0009}
+.auth-hero{padding:27px 28px 24px;background:linear-gradient(135deg,#251606,#111);border-bottom:1px solid #3a2a1b}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}
+.auth-mark{width:45px;height:45px;display:grid;place-items:center;border-radius:13px;background:#ff941a;color:#171717;font-size:22px;font-weight:900}
+.auth-brand strong{display:block;letter-spacing:1.3px;font-size:17px}.auth-brand small{display:block;color:#aaa;font-size:9px;letter-spacing:1px;margin-top:4px}
+.auth-hero h1{font-size:25px;margin:0 0 8px}.auth-hero p{font-size:12px;line-height:1.6;color:#bbb;margin:0}
+.auth-content{padding:25px 28px 28px}
+.auth-content h2{font-size:19px;margin:0 0 7px}.auth-description{font-size:12px;line-height:1.5;color:#aaa;margin:0 0 20px}
+.auth-actions{display:grid;gap:10px}
+.auth-choice{display:flex;align-items:center;gap:13px;text-align:left;padding:15px;border:1px solid #393939;background:#202020;color:#fff;border-radius:12px;width:100%}
+.auth-choice:hover{border-color:#ff941a;background:#2a2118}
+.auth-choice-icon{width:39px;height:39px;display:grid;place-items:center;background:#3b260f;color:#ffad33;border-radius:10px;font-size:18px;flex:none}
+.auth-choice strong{display:block;font-size:13px}.auth-choice small{display:block;color:#aaa;font-size:11px;margin-top:4px}
+.auth-form{display:grid;gap:12px}
+.auth-form .form-group{gap:6px}.auth-form label{font-size:11px;color:#d1d1d1}
+.auth-form input{width:100%;padding:12px;border:1px solid #3c3c3c;border-radius:9px;background:#101010;color:#fff;outline:none;font-size:13px}
+.auth-form input:focus{border-color:#ff941a}
+.auth-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.auth-form .full{grid-column:1/-1}
+.auth-message{font-size:12px;line-height:1.5;color:#ffbd70;min-height:16px;margin:0}
+.auth-back{border:0;background:none;color:#ffad33;font-size:12px;padding:8px 0;text-align:center}
+.auth-switch{font-size:11px;color:#aaa;text-align:center;margin:4px 0 0}
+.auth-switch button{border:0;background:none;color:#ffad33;font-weight:700;padding:3px}
+.auth-foot{text-align:center;color:#777;font-size:10px;margin-top:20px}
+@media(max-width:520px){.auth-screen{padding:12px}.auth-hero{padding:22px 20px}.auth-content{padding:21px 20px}.auth-form-grid{grid-template-columns:1fr}.auth-form .full{grid-column:auto}.auth-hero h1{font-size:22px}}
+
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -130,6 +160,58 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 
 </head>
 <body>
+
+<section class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-hero">
+      <div class="auth-brand"><div class="auth-mark">MI</div><div><strong>ATELIER MI</strong><small>GESTION DE MAINTENANCE INFORMATIQUE</small></div></div>
+      <h1>Bienvenue dans ton atelier.</h1>
+      <p>Un espace professionnel pour organiser tes clients, tes appareils, tes diagnostics et tes interventions.</p>
+    </div>
+    <div class="auth-content">
+      <div id="authWelcome">
+        <h2>Accéder à mon espace</h2>
+        <p class="auth-description">Choisis le parcours qui te correspond.</p>
+        <div class="auth-actions">
+          <button class="auth-choice" type="button" id="showRegister"><span class="auth-choice-icon">✦</span><span><strong>Créer un compte</strong><small>Tu découvres Atelier MI ? Inscris-toi gratuitement.</small></span></button>
+          <button class="auth-choice" type="button" id="showLogin"><span class="auth-choice-icon">↗</span><span><strong>Se connecter</strong><small>Tu as déjà un compte ? Retrouve ton espace.</small></span></button>
+        </div>
+      </div>
+      <div id="registerView" class="hidden">
+        <h2>Créer mon compte</h2>
+        <p class="auth-description">Quelques informations pour personnaliser ton espace professionnel.</p>
+        <form id="registerForm" class="auth-form">
+          <div class="auth-form-grid">
+            <div class="form-group"><label for="regLastName">Nom *</label><input id="regLastName" autocomplete="family-name" required maxlength="80" placeholder="Ton nom"></div>
+            <div class="form-group"><label for="regFirstName">Prénom(s) *</label><input id="regFirstName" autocomplete="given-name" required maxlength="100" placeholder="Tes prénoms"></div>
+            <div class="form-group full"><label for="regEmail">Adresse e-mail *</label><input id="regEmail" type="email" autocomplete="email" required placeholder="exemple@email.com"></div>
+            <div class="form-group"><label for="regPassword">Mot de passe *</label><input id="regPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="6 caractères minimum"></div>
+            <div class="form-group"><label for="regConfirm">Confirmer le mot de passe *</label><input id="regConfirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Répète le mot de passe"></div>
+            <div class="form-group full"><label for="regCompany">Nom de l'entreprise ou de l'atelier <span style="color:#888">(facultatif)</span></label><input id="regCompany" autocomplete="organization" maxlength="120" placeholder="Ex. : Magloire MI"></div>
+            <div class="form-group full"><label for="regPhone">Téléphone <span style="color:#888">(facultatif)</span></label><input id="regPhone" type="tel" autocomplete="tel" maxlength="30" placeholder="Ton numéro de téléphone"></div>
+          </div>
+          <p class="auth-message" id="registerMessage" aria-live="polite"></p>
+          <button class="btn" id="registerSubmit" type="submit">Créer mon compte</button>
+        </form>
+        <p class="auth-switch">Tu as déjà un compte ? <button type="button" id="registerToLogin">Se connecter</button></p>
+        <button class="auth-back" type="button" id="registerBack">← Retour</button>
+      </div>
+      <div id="loginView" class="hidden">
+        <h2>Heureux de te revoir !</h2>
+        <p class="auth-description">Connecte-toi pour retrouver ton espace Atelier MI.</p>
+        <form id="loginForm" class="auth-form">
+          <div class="form-group"><label for="loginEmail">Adresse e-mail *</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="exemple@email.com"></div>
+          <div class="form-group"><label for="loginPassword">Mot de passe *</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Ton mot de passe"></div>
+          <p class="auth-message" id="loginMessage" aria-live="polite"></p>
+          <button class="btn" id="loginSubmit" type="submit">Se connecter</button>
+        </form>
+        <p class="auth-switch">Tu n'as pas encore de compte ? <button type="button" id="loginToRegister">Créer un compte</button></p>
+        <button class="auth-back" type="button" id="loginBack">← Retour</button>
+      </div>
+      <div class="auth-foot">Atelier MI · Ton atelier, mieux organisé.</div>
+    </div>
+  </div>
+</section>
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><h1>ATELIER <span>MI</span></h1><p>Maintenance informatique</p></div>
@@ -167,7 +249,7 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 <div class="toast" id="toast"></div>
 
 <script>
-const DB_KEY = "atelierMI_full_v1";
+let DB_KEY = "atelierMI_full_v1";
 const emptyDB = {clients:[],devices:[],interventions:[],diagnostics:[],knowledge:[],stock:[],invoices:[]};
 let db = loadDB();
 let currentPage = "dashboard";
@@ -198,7 +280,26 @@ function loadDB(){
   return normalizeDB(null);
  }
 }
-function saveDB(){ localStorage.setItem(DB_KEY,JSON.stringify(db)); }
+
+function saveDB(){
+ if(!currentUser || !currentUser.uid) return;
+ localStorage.setItem(DB_KEY,JSON.stringify(db));
+}
+function switchUserData(uid){
+ const legacyKey="atelierMI_full_v1";
+ const userKey="atelierMI_user_"+uid+"_v1";
+ const migrationKey="atelierMI_legacy_migration_done";
+ if(!localStorage.getItem(userKey) && !localStorage.getItem(migrationKey) && localStorage.getItem(legacyKey)){
+  const move=confirm("Des données locales d'une ancienne utilisation d'Atelier MI ont été trouvées sur cet appareil. Veux-tu les transférer dans ce compte ? Elles ne seront pas supprimées de l'ancienne sauvegarde.");
+  if(move) localStorage.setItem(userKey,localStorage.getItem(legacyKey));
+  localStorage.setItem(migrationKey,"1");
+ }
+ DB_KEY=userKey;
+ db=loadDB();
+ render();
+}
+window.switchUserData=switchUserData;
+
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return Number(v||0).toLocaleString("fr-FR")+" FCFA";}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2400);}
@@ -220,6 +321,7 @@ const config = {
 };
 function statusBadge(s){let c=["Terminée","Livrée","Payé","Résolu","Accepté"].includes(s)?"green":["En attente","En diagnostic","En réparation","En attente de pièce","Envoyé"].includes(s)?"orange":["Annulé","Non résolu"].includes(s)?"red":"";return `<span class="badge ${c}">${esc(s||"—")}</span>`;}
 function page(title,subtitle,html){document.getElementById("pageTitle").textContent=title;document.getElementById("pageSubtitle").textContent=subtitle;document.getElementById("pageContent").innerHTML=html;document.getElementById("headerAdd").classList.toggle("hidden",!config[currentPage]);document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));}
+window.renderSettings=renderSettings;
 function render(){
  if(currentPage==="dashboard") return renderDashboard();
  if(currentPage==="reports") return renderReports();
@@ -370,11 +472,22 @@ function renderReports(){
  ${db.interventions.length?tableHTML("interventions",db.interventions,false):`<div class="empty">Aucune donnée disponible.</div>`}</section>`);
 }
 function renderSettings(){
- page("Sauvegarde et paramètres","Protégez vos données et transférez-les si nécessaire.",`
- <section class="panel"><h3>Sauvegarder les données</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Téléchargez une copie de vos clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures. Conservez ce fichier dans un endroit sûr.</p><button class="btn" onclick="exportData()">Télécharger une sauvegarde</button></section>
- <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Sélectionnez un fichier JSON précédemment exporté depuis Atelier MI. La restauration remplacera les données actuellement présentes dans cette application.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
- <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.0<br>Application locale, conçue pour fonctionner hors connexion.<br>Les données restent dans le stockage du navigateur sur cet appareil. Exportez régulièrement une sauvegarde.</p></section>
- <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de cette application.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>`);
+ const p=window.atelierProfile||{};
+ page("Mon espace et paramètres","Gère ton profil professionnel et tes sauvegardes.",`
+ <section class="panel"><div class="panel-head"><h3>Mon profil professionnel</h3><span class="badge green">Compte connecté</span></div>
+ <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
+ <form id="profileForm" class="form-grid">
+  <div class="form-group"><label>Nom</label><input name="lastName" value="${esc(p.lastName||"")}" required maxlength="80"></div>
+  <div class="form-group"><label>Prénom(s)</label><input name="firstName" value="${esc(p.firstName||"")}" required maxlength="100"></div>
+  <div class="form-group full"><label>Adresse e-mail</label><input value="${esc(window.currentUser?.email||p.email||"")}" disabled></div>
+  <div class="form-group full"><label>Entreprise / atelier (facultatif)</label><input name="company" value="${esc(p.company||"")}" maxlength="120" placeholder="Nom de ton atelier"></div>
+  <div class="form-group full"><label>Téléphone (facultatif)</label><input name="phone" value="${esc(p.phone||"")}" maxlength="30" placeholder="Ton numéro de téléphone"></div>
+  <div class="form-group full"><button class="btn" type="submit">Enregistrer mon profil</button><p id="profileMessage" class="auth-message" aria-live="polite"></p></div>
+ </form></section>
+ <section class="panel"><h3>Sauvegarder les données</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Télécharge une copie de tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures.</p><button class="btn" onclick="exportData()">Télécharger une sauvegarde</button></section>
+ <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
+ <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.1<br>Les données de travail sont actuellement conservées localement sur cet appareil et séparées par compte. La synchronisation cloud des clients et interventions sera ajoutée dans une prochaine étape.</p></section>
+ <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>`);
 }
 function exportData(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
@@ -388,8 +501,11 @@ function resetData(){if(!confirm("Attention : toutes les données seront supprim
 function printInvoice(id){
  const x=db.invoices.find(i=>i.id===id);if(!x)return;
  const w=window.open("","_blank");if(!w){alert("Autorisez les fenêtres contextuelles pour imprimer.");return;}
- w.document.write(`<html><head><title>${esc(x.kind)} ${esc(x.number)}</title><style>body{font-family:Arial;padding:35px;color:#172033}h1{color:#167eb5}hr{margin:25px 0}p{line-height:1.7}.total{font-size:22px;font-weight:bold;margin-top:30px}</style></head><body><h1>ATELIER MI</h1><p>Maintenance informatique</p><hr><h2>${esc(x.kind)} : ${esc(x.number)}</h2><p><b>Client :</b> ${esc(x.client)}<br><b>Date :</b> ${esc(x.date||"")}</p><hr><h3>Description</h3><p>${esc(x.description)}</p><p class="total">Montant : ${money(x.amount)}</p><p>Statut : ${esc(x.status)}</p><hr><p>Merci pour votre confiance.</p><script>window.print();<\/script>
-</body></html>`);w.document.close();
+ const p=window.atelierProfile||{};
+ const owner=[p.firstName,p.lastName].filter(Boolean).join(" ")||"Atelier MI";
+ const business=p.company||"Maintenance informatique";
+ w.document.write(`<html><head><title>${esc(x.kind)} ${esc(x.number)}</title><style>body{font-family:Arial;padding:35px;color:#172033}h1{color:#d97706;margin-bottom:5px}.muted{color:#64748b;font-size:13px}hr{margin:25px 0;border:0;border-top:1px solid #ddd}p{line-height:1.7}.total{font-size:22px;font-weight:bold;margin-top:30px}</style></head><body><h1>${esc(p.company||"ATELIER MI")}</h1><p class="muted">${esc(owner)} · ${esc(business)}<br>${esc(p.email||window.currentUser?.email||"")}${p.phone?" · "+esc(p.phone):""}</p><hr><h2>${esc(x.kind)} : ${esc(x.number)}</h2><p><b>Client :</b> ${esc(x.client)}<br><b>Date :</b> ${esc(x.date||"")}</p><hr><h3>Description</h3><p>${esc(x.description)}</p><p class="total">Montant : ${money(x.amount)}</p><p>Statut : ${esc(x.status)}</p><hr><p>Merci pour votre confiance.</p><script>window.print();<\/script></body></html>`);
+ w.document.close();
 }
 try {
  render();
@@ -403,13 +519,12 @@ try {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {
+  getFirestore, doc, setDoc, getDoc
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDXI6wkxJHR0V5A_PqfCbUSpKgrLtq3d_s",
@@ -420,93 +535,168 @@ const firebaseConfig = {
   appId: "1:665903979774:web:dc932b321af6c59046d9af",
   measurementId: "G-Y8FYVWKYN0"
 };
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const firestore=getFirestore(app);
+window.firebaseApp=app;
+window.firebaseAuth=auth;
+window.firebaseDB=firestore;
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const firestore = getFirestore(app);
+const authScreen=document.getElementById("authScreen");
+const appShell=document.querySelector(".app");
+const welcome=document.getElementById("authWelcome");
+const registerView=document.getElementById("registerView");
+const loginView=document.getElementById("loginView");
+const showView=(view)=>{
+  welcome.classList.toggle("hidden",view!=="welcome");
+  registerView.classList.toggle("hidden",view!=="register");
+  loginView.classList.toggle("hidden",view!=="login");
+  document.getElementById("registerMessage").textContent="";
+  document.getElementById("loginMessage").textContent="";
+};
+document.getElementById("showRegister").onclick=()=>showView("register");
+document.getElementById("showLogin").onclick=()=>showView("login");
+document.getElementById("registerBack").onclick=()=>showView("welcome");
+document.getElementById("loginBack").onclick=()=>showView("welcome");
+document.getElementById("registerToLogin").onclick=()=>showView("login");
+document.getElementById("loginToRegister").onclick=()=>showView("register");
 
-window.firebaseApp = app;
-window.firebaseAuth = auth;
-window.firebaseDB = firestore;
-
-const modal = document.getElementById("authModal");
-const form = document.getElementById("authForm");
-const emailInput = document.getElementById("authEmail");
-const passwordInput = document.getElementById("authPassword");
-const message = document.getElementById("authMessage");
-const authButton = document.getElementById("authButton");
-const authStatus = document.getElementById("authStatus");
-
-function showMessage(text) {
-  message.textContent = text;
-}
-
-authButton.onclick = async () => {
-  if (auth.currentUser) {
-    await signOut(auth);
-  } else {
-    modal.classList.add("show");
-  }
+const friendlyError=(error)=>{
+  const code=error?.code||"";
+  if(code==="auth/email-already-in-use")return "Cette adresse e-mail possède déjà un compte. Utilise « Se connecter ».";
+  if(code==="auth/invalid-email")return "L'adresse e-mail n'est pas valide.";
+  if(code==="auth/weak-password")return "Le mot de passe doit contenir au moins 6 caractères.";
+  if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "Adresse e-mail ou mot de passe incorrect.";
+  if(code==="auth/network-request-failed")return "Connexion Internet indisponible. Réessaie lorsque tu seras connecté.";
+  if(code==="auth/too-many-requests")return "Trop de tentatives. Patiente un moment avant de réessayer.";
+  return "Une erreur est survenue. Vérifie les informations et réessaie.";
 };
 
-document.getElementById("authClose").onclick = () => {
-  modal.classList.remove("show");
-};
-
-form.addEventListener("submit", async (event) => {
+document.getElementById("registerForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  showMessage("Connexion en cours...");
-
-  try {
-    await signInWithEmailAndPassword(
-      auth,
-      emailInput.value.trim(),
-      passwordInput.value
-    );
-    modal.classList.remove("show");
+  const form=event.currentTarget;
+  const message=document.getElementById("registerMessage");
+  const submit=document.getElementById("registerSubmit");
+  const lastName=document.getElementById("regLastName").value.trim();
+  const firstName=document.getElementById("regFirstName").value.trim();
+  const email=document.getElementById("regEmail").value.trim();
+  const password=document.getElementById("regPassword").value;
+  const confirmPassword=document.getElementById("regConfirm").value;
+  const company=document.getElementById("regCompany").value.trim();
+  const phone=document.getElementById("regPhone").value.trim();
+  if(password!==confirmPassword){message.textContent="Les deux mots de passe ne correspondent pas.";return;}
+  if(password.length<6){message.textContent="Le mot de passe doit contenir au moins 6 caractères.";return;}
+  submit.disabled=true;submit.textContent="Création du compte...";
+  try{
+    const credential=await createUserWithEmailAndPassword(auth,email,password);
+    const profile={lastName,firstName,email,company,phone,createdAt:new Date().toISOString()};
+    await updateProfile(credential.user,{displayName:[firstName,lastName].filter(Boolean).join(" ")});
+    try{
+      await setDoc(doc(firestore,"users",credential.user.uid,"profile","main"),profile);
+      window.atelierProfile=profile;
+    }catch(profileError){
+      console.error("Profil non enregistré dans Firestore",profileError);
+      localStorage.setItem("atelierMI_profile_"+credential.user.uid,JSON.stringify(profile));
+      message.textContent="Compte créé. Le profil sera enregistré en ligne lorsque la connexion sera rétablie.";
+    }
     form.reset();
-    showMessage("");
-  } catch (error) {
-    showMessage("Connexion impossible. Vérifie ton e-mail et ton mot de passe.");
+  }catch(error){
+    message.textContent=friendlyError(error);
     console.error(error);
+  }finally{
+    submit.disabled=false;submit.textContent="Créer mon compte";
   }
 });
 
-document.getElementById("authRegister").onclick = async () => {
-  showMessage("Création du compte en cours...");
-
-  try {
-    await createUserWithEmailAndPassword(
-      auth,
-      emailInput.value.trim(),
-      passwordInput.value
-    );
-    modal.classList.remove("show");
+document.getElementById("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const message=document.getElementById("loginMessage");
+  const submit=document.getElementById("loginSubmit");
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginPassword").value;
+  submit.disabled=true;submit.textContent="Connexion...";
+  try{
+    await signInWithEmailAndPassword(auth,email,password);
     form.reset();
-    showMessage("");
-  } catch (error) {
-    if (error.code === "auth/email-already-in-use") {
-      showMessage("Cette adresse e-mail possède déjà un compte.");
-    } else if (error.code === "auth/weak-password") {
-      showMessage("Le mot de passe doit contenir au moins 6 caractères.");
-    } else if (error.code === "auth/invalid-email") {
-      showMessage("L'adresse e-mail n'est pas valide.");
-    } else {
-      showMessage("Impossible de créer le compte. Vérifie ta connexion Internet.");
-    }
+  }catch(error){
+    message.textContent=friendlyError(error);
     console.error(error);
+  }finally{
+    submit.disabled=false;submit.textContent="Se connecter";
+  }
+});
+
+document.getElementById("authButton").onclick=async()=>{
+  if(!auth.currentUser)return;
+  if(confirm("Veux-tu te déconnecter de ton espace Atelier MI ?")){
+    await signOut(auth);
   }
 };
 
-onAuthStateChanged(auth, (user) => {
-  window.currentUser = user;
+document.addEventListener("submit",async event=>{
+  if(event.target.id!=="profileForm")return;
+  event.preventDefault();
+  const form=event.target;
+  const message=document.getElementById("profileMessage");
+  const data=Object.fromEntries(new FormData(form).entries());
+  const profile={
+    ...(window.atelierProfile||{}),
+    lastName:String(data.lastName||"").trim(),
+    firstName:String(data.firstName||"").trim(),
+    company:String(data.company||"").trim(),
+    phone:String(data.phone||"").trim(),
+    email:auth.currentUser?.email||""
+  };
+  const button=form.querySelector('button[type="submit"]');
+  button.disabled=true;button.textContent="Enregistrement...";
+  try{
+    await setDoc(doc(firestore,"users",auth.currentUser.uid,"profile","main"),profile,{merge:true});
+    window.atelierProfile=profile;
+    localStorage.setItem("atelierMI_profile_"+auth.currentUser.uid,JSON.stringify(profile));
+    message.textContent="Profil enregistré avec succès.";
+  }catch(error){
+    console.error(error);
+    message.textContent="Impossible d'enregistrer le profil en ligne. Vérifie ta connexion.";
+  }finally{
+    button.disabled=false;button.textContent="Enregistrer mon profil";
+  }
+});
 
-  if (user) {
-    authStatus.textContent = "● Connecté";
-    authButton.textContent = "Déconnexion";
-  } else {
-    authStatus.textContent = "● Mode hors connexion";
-    authButton.textContent = "Connexion";
+onAuthStateChanged(auth,async user=>{
+  window.currentUser=user;
+  if(user){
+    authScreen.classList.add("hidden");
+    appShell.style.display="flex";
+    document.getElementById("authStatus").textContent="● "+(user.email||"Connecté");
+    document.getElementById("authButton").textContent="Déconnexion";
+    window.switchUserData(user.uid);
+    try{
+      const profileSnap=await getDoc(doc(firestore,"users",user.uid,"profile","main"));
+      if(profileSnap.exists()){
+        window.atelierProfile=profileSnap.data();
+      }else{
+        const saved=localStorage.getItem("atelierMI_profile_"+user.uid);
+        window.atelierProfile=saved?JSON.parse(saved):{
+          firstName:user.displayName||"",lastName:"",email:user.email||"",company:"",phone:""
+        };
+      }
+    }catch(error){
+      console.warn("Profil indisponible hors connexion",error);
+      const saved=localStorage.getItem("atelierMI_profile_"+user.uid);
+      window.atelierProfile=saved?JSON.parse(saved):{
+        firstName:user.displayName||"",lastName:"",email:user.email||"",company:"",phone:""
+      };
+    }
+    if(window.currentPage==="settings")window.renderSettings?.();
+  }else{
+    window.currentUser=null;
+    appShell.style.display="none";
+    authScreen.classList.remove("hidden");
+    document.getElementById("authStatus").textContent="● Déconnecté";
+    document.getElementById("authButton").textContent="Connexion";
+    window.atelierProfile=null;
+    showView("welcome");
   }
 });
 </script>
@@ -520,35 +710,5 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   });
 }
 </script>
-  <!-- FENÊTRE DE CONNEXION ATELIER MI -->
-<div class="modal" id="authModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>Connexion à Atelier MI</h3>
-      <button class="btn secondary small" id="authClose" type="button">Fermer ✕</button>
-    </div>
-
-    <form id="authForm">
-      <div class="form-grid">
-        <div class="field">
-          <label for="authEmail">Adresse e-mail</label>
-          <input id="authEmail" type="email" required placeholder="exemple@email.com">
-        </div>
-
-        <div class="field">
-          <label for="authPassword">Mot de passe</label>
-          <input id="authPassword" type="password" required minlength="6" placeholder="Au moins 6 caractères">
-        </div>
-      </div>
-
-      <p id="authMessage"></p>
-
-      <div class="form-actions">
-        <button class="btn secondary" type="button" id="authRegister">Créer un compte</button>
-        <button class="btn" type="submit">Se connecter</button>
-      </div>
-    </form>
-  </div>
-</div>
 </body>
 </html>
