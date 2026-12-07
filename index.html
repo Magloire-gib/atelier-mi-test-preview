@@ -750,6 +750,12 @@ async function initializeWorkspaceSync(user){
       {includeMetadataChanges:true},
       snapshot=>{
         if(!snapshot.exists()||snapshot.metadata.hasPendingWrites)return;
+        // Ne jamais appliquer une copie distante tant que cet appareil a des
+        // modifications locales non confirmées : elles doivent d'abord être envoyées.
+        if(localStorage.getItem("atelierMI_cloud_pending_"+uid+"_v1")==="1"){
+          scheduleWorkspaceSync();
+          return;
+        }
         const values=snapshot.data()?.items;
         db[key]=Array.isArray(values)?values:[];
         localStorage.setItem(DB_KEY,JSON.stringify(db));
