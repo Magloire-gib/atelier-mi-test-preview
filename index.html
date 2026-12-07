@@ -149,6 +149,36 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 .auth-foot{text-align:center;color:#777;font-size:10px;margin-top:20px}
 @media(max-width:520px){.auth-screen{padding:12px}.auth-hero{padding:22px 20px}.auth-content{padding:21px 20px}.auth-form-grid{grid-template-columns:1fr}.auth-form .full{grid-column:auto}.auth-hero h1{font-size:22px}}
 
+
+/* CORRECTION DU DÉFILEMENT DE L'AUTHENTIFICATION SUR MOBILE */
+.auth-screen{
+ position:fixed;
+ inset:0;
+ z-index:100;
+ height:100vh;
+ height:100dvh;
+ min-height:0;
+ overflow-y:auto;
+ overflow-x:hidden;
+ -webkit-overflow-scrolling:touch;
+ overscroll-behavior-y:contain;
+ align-items:flex-start;
+ justify-content:center;
+ padding:16px;
+}
+.auth-card{margin:auto;flex:0 0 auto}
+@media(max-width:520px){
+ .auth-screen{padding:10px;align-items:flex-start}
+ .auth-card{margin:0 auto}
+ .auth-hero{padding:19px 18px}
+ .auth-brand{margin-bottom:16px}
+ .auth-content{padding:18px}
+ .auth-description{margin-bottom:14px}
+ .auth-form{gap:10px}
+ .auth-form-grid{gap:9px}
+ .auth-form input{padding:11px}
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
