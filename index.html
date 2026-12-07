@@ -403,6 +403,7 @@ window.renderSettings=renderSettings;
 function render(){
  if(currentPage==="dashboard") return renderDashboard();
  if(currentPage==="reports") return renderReports();
+ if(currentPage==="account") return renderAccount();
  if(currentPage==="settings") return renderSettings();
  if(currentPage==="diagnostics") return renderCollection("diagnostics");
  if(currentPage==="knowledge") return renderKnowledge();
@@ -585,6 +586,9 @@ function renderAccount(){
  <section class="panel"><div class="panel-head"><div><h3>Mon profil professionnel</h3><span class="badge green">Compte connecté</span></div>${editing?'<button class="btn secondary small" type="button" onclick="window.toggleProfileEdit(false)">Annuler</button>':'<button class="btn small" type="button" onclick="window.toggleProfileEdit(true)">Modifier le profil</button>'}</div>
  <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
  ${profileContent}</section>
+ );
+}
+window.renderAccount=renderAccount;
 function renderSettings(){
  page("Paramètres","Gère les sauvegardes, l'historique et les réglages de ton espace Atelier MI.",`
  <section class="panel"><div class="panel-head"><h3>Synchronisation en ligne</h3><span class="badge" id="syncStateLabel">Préparation...</span></div><p id="syncStateDescription" style="color:var(--muted);font-size:12px;line-height:1.6">Préparation de la synchronisation de tes données personnelles avec ton compte.</p><p style="font-size:12px;line-height:1.6">Tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures seront associés à ton compte. Tu pourras les retrouver sur un autre appareil en te connectant avec la même adresse e-mail. Les modifications faites hors connexion seront mises en attente et envoyées au retour d'Internet.</p></section>
@@ -598,7 +602,7 @@ function renderSettings(){
  `);
  window.refreshAtelierWorkspaceSyncStatus?.();
 }
-window.toggleProfileEdit=(editing)=>{window.profileEditMode=editing;renderSettings();};
+window.toggleProfileEdit=(editing)=>{window.profileEditMode=editing;renderAccount();};
 function exportData(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="sauvegarde-atelier-mi.json";a.click();URL.revokeObjectURL(url);toast("Sauvegarde téléchargée.");
