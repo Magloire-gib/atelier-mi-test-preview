@@ -582,6 +582,7 @@ function renderSettings(){
  <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
  ${profileContent}</section>
  <section class="panel"><div class="panel-head"><h3>Synchronisation en ligne</h3><span class="badge" id="syncStateLabel">Préparation...</span></div><p id="syncStateDescription" style="color:var(--muted);font-size:12px;line-height:1.6">Préparation de la synchronisation de tes données personnelles avec ton compte.</p><p style="font-size:12px;line-height:1.6">Tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures seront associés à ton compte. Tu pourras les retrouver sur un autre appareil en te connectant avec la même adresse e-mail. Les modifications faites hors connexion seront mises en attente et envoyées au retour d'Internet.</p></section>
+ <section class="panel"><h3>Sauvegarde automatique</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Atelier MI conserve automatiquement dans ton espace privé Firebase une copie quotidienne de l’état précédent tes mises à jour. Les sept dernières sauvegardes quotidiennes sont conservées pour chaque catégorie de données. Cette protection nécessite une connexion Internet.</p><p id="autoBackupState" style="font-size:12px;color:var(--muted)">La prochaine sauvegarde sera créée lors d’une synchronisation en ligne.</p></section>
  <section class="panel"><h3>Sauvegarder les données</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Télécharge une copie de tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures.</p><button class="btn" onclick="exportData()">Télécharger une sauvegarde</button></section>
  <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
  <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
@@ -624,8 +625,8 @@ import {
   signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  getFirestore, doc, setDoc, getDoc, collection, getDocsFromServer,
-  onSnapshot, enableIndexedDbPersistence, serverTimestamp
+  getFirestore, doc, setDoc, getDoc, collection, getDocs, getDocsFromServer,
+  query, orderBy, deleteDoc, onSnapshot, enableIndexedDbPersistence, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -679,6 +680,43 @@ function stopWorkspaceListeners(){
   workspaceUnsubscribers.forEach(unsubscribe=>{try{unsubscribe();}catch(e){}});
   workspaceUnsubscribers=[];
 }
+async function createDailyCloudBackup(uid){
+  const day=new Date().toISOString().slice(0,10);
+  const markerKey="atelierMI_cloud_backup_day_"+uid+"_v1";
+  if(localStorage.getItem(markerKey)===day)return;
+  const backupCollection=collection(firestore,"users",uid,"backups");
+  const backupWrites=[];
+  for(const key of workspaceCollections){
+    const current=await getDoc(workspaceRef(uid,key));
+    if(!current.exists())continue;
+    const backupId=day+"_"+key;
+    const backupRef=doc(firestore,"users",uid,"backups",backupId);
+    const existing=await getDoc(backupRef);
+    if(!existing.exists()){
+      const data=current.data()||{};
+      backupWrites.push(setDoc(backupRef,{
+        collection:key,
+        items:Array.isArray(data.items)?data.items:[],
+        backupDate:day,
+        createdAt:serverTimestamp()
+      }));
+    }
+  }
+  await Promise.all(backupWrites);
+  // Conserver les sept sauvegardes quotidiennes les plus récentes par collection.
+  const allBackups=await getDocs(query(backupCollection,orderBy("createdAt","desc")));
+  const grouped={};
+  allBackups.forEach(item=>{
+    const key=item.data()?.collection||"";
+    (grouped[key]||(grouped[key]=[])).push(item);
+  });
+  const removals=[];
+  Object.values(grouped).forEach(items=>{
+    items.slice(7).forEach(item=>removals.push(deleteDoc(item.ref)));
+  });
+  if(removals.length)await Promise.all(removals);
+  localStorage.setItem(markerKey,day);
+}
 async function writeWorkspaceSnapshot(uid){
   if(!auth.currentUser||auth.currentUser.uid!==uid||!workspaceSyncReady)return;
   if(workspaceSyncRunning){workspaceSyncAgain=true;return;}
@@ -690,6 +728,8 @@ async function writeWorkspaceSnapshot(uid){
   try{
     // Capturer un instantané cohérent avant l'envoi.
     const snapshot=normalizeDB(JSON.parse(JSON.stringify(db)));
+    // Sauvegarder l’état cloud précédent avant de le remplacer.
+    await createDailyCloudBackup(uid);
     await Promise.all(workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
       items:Array.isArray(snapshot[key])?snapshot[key]:[],
       updatedAt:serverTimestamp()
