@@ -768,9 +768,13 @@ async function initializeWorkspaceSync(user){
           "Les données locales restent disponibles. La synchronisation reprendra dès que possible.");
       }
     ));
-    updateWorkspaceSyncStatus("Synchronisé",persistenceReady
-      ?"Synchronisation active. Les modifications hors connexion seront mises en attente."
-      :"Synchronisation active lorsque l'appareil est connecté à Internet.");
+    if(localStorage.getItem("atelierMI_cloud_pending_"+uid+"_v1")==="1"){
+      updateWorkspaceSyncStatus("En attente","Des modifications locales doivent encore être confirmées par Firebase.");
+    }else{
+      updateWorkspaceSyncStatus("Synchronisé",persistenceReady
+        ?"Synchronisation active. Les modifications hors connexion seront mises en attente."
+        :"Synchronisation active lorsque l'appareil est connecté à Internet.");
+    }
   }catch(error){
     console.error("Atelier MI : initialisation cloud impossible",error);
     workspaceSyncReady=false;
