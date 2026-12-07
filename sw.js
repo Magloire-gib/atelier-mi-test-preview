@@ -1,4 +1,4 @@
-const CACHE_NAME = "atelier-mi-pwa-v8";
+const CACHE_NAME = "atelier-mi-pwa-v9";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -28,19 +28,43 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
 
+  const url = new URL(request.url);
+  const isAppPage = request.mode === "navigate" ||
+    (url.origin === self.location.origin && (url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")));
+
+  // Pour les pages de l'application, vérifier d'abord le réseau afin d'éviter
+  // de réafficher une ancienne interface après la fermeture de Chrome.
+  if (isAppPage) {
+    event.respondWith(
+      fetch(request, { cache: "no-store" }).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+        }
+        return response;
+      }).catch(async () => {
+        const cached = await caches.match("./index.html") || await caches.match("./");
+        if (cached) return cached;
+        return new Response("Atelier MI est indisponible hors connexion.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      })
+    );
+    return;
+  }
+
+  // Les autres ressources restent disponibles depuis le cache.
   event.respondWith(
     caches.match(request).then(cached => {
       if (cached) return cached;
       return fetch(request).then(response => {
-        if (response && response.ok && new URL(request.url).origin === self.location.origin) {
+        if (response && response.ok && url.origin === self.location.origin) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      }).catch(() => {
-        if (request.mode === "navigate") return caches.match("./index.html");
-        return new Response("", {status: 503, statusText: "Hors connexion"});
-      });
+      }).catch(() => new Response("", {status: 503, statusText: "Hors connexion"}));
     })
   );
 });
