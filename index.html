@@ -817,7 +817,12 @@ async function initializeWorkspaceSync(user){
         if(!snapshot.exists()||snapshot.metadata.hasPendingWrites)return;
         // Ne jamais appliquer une copie distante tant que cet appareil a des
         // modifications locales non confirmées : elles doivent d'abord être envoyées.
-        if(localStorage.getItem("atelierMI_cloud_pending_"+uid+"_v1")==="1"){
+        try{
+      await createDailyCloudBackup(uid);
+    }catch(backupError){
+      console.warn("Atelier MI : sauvegarde automatique reportée",backupError);
+    }
+    if(localStorage.getItem("atelierMI_cloud_pending_"+uid+"_v1")==="1"){
           scheduleWorkspaceSync();
           return;
         }
