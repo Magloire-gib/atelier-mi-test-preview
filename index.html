@@ -720,7 +720,9 @@ async function initializeWorkspaceSync(user){
   }
 }
 window.addEventListener("online",()=>{
-  if(auth.currentUser)initializeWorkspaceSync(auth.currentUser);
+  // Si la synchronisation était déjà initialisée, Firestore vide lui-même sa file
+  // d'attente. On ne recharge pas le cloud par-dessus des modifications locales.
+  if(auth.currentUser&&!workspaceSyncReady)initializeWorkspaceSync(auth.currentUser);
 });
 window.addEventListener("offline",()=>{
   updateWorkspaceSyncStatus("Hors connexion","Tu peux continuer à travailler. Les modifications seront synchronisées au retour d'Internet.");
