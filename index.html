@@ -568,6 +568,7 @@ function renderSettings(){
  <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
  <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
  <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>`);
+ window.refreshAtelierWorkspaceSyncStatus?.();
 }
 window.toggleProfileEdit=(editing)=>{window.profileEditMode=editing;renderSettings();};
 function exportData(){
@@ -642,11 +643,16 @@ let workspaceSyncRunning=false;
 let workspaceSyncAgain=false;
 
 function updateWorkspaceSyncStatus(state,description){
+  window.atelierWorkspaceSyncStatus={state,description};
   const label=document.getElementById("syncStateLabel");
   const detail=document.getElementById("syncStateDescription");
   if(label){label.textContent=state;label.className="badge "+(state==="Synchronisé"?"green":state==="Hors connexion"?"orange":"");}
   if(detail)detail.textContent=description;
 }
+window.refreshAtelierWorkspaceSyncStatus=()=>{
+  const current=window.atelierWorkspaceSyncStatus;
+  if(current)updateWorkspaceSyncStatus(current.state,current.description);
+};
 function workspaceRef(uid,key){
   return doc(firestore,"users",uid,"workspace",key);
 }
