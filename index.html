@@ -531,23 +531,35 @@ function renderReports(){
 }
 function renderSettings(){
  const p=window.atelierProfile||{};
- page("Mon espace et paramètres","Gère ton profil professionnel et tes sauvegardes.",`
- <section class="panel"><div class="panel-head"><h3>Mon profil professionnel</h3><span class="badge green">Compte connecté</span></div>
- <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
+ const editing=window.profileEditMode===true;
+ const shown=(value)=>value?esc(value):'<span style="color:var(--muted)">Non renseigné</span>';
+ const profileContent=editing?`
  <form id="profileForm" class="form-grid">
   <div class="form-group"><label>Nom</label><input name="lastName" value="${esc(p.lastName||"")}" required maxlength="80"></div>
   <div class="form-group"><label>Prénom(s)</label><input name="firstName" value="${esc(p.firstName||"")}" required maxlength="100"></div>
-  <div class="form-group full"><label>Adresse e-mail</label><input value="${esc(window.currentUser?.email||p.email||"")}" disabled></div>
+  <div class="form-group full"><label>Adresse e-mail de connexion</label><input value="${esc(window.currentUser?.email||p.email||"")}" disabled></div>
   <div class="form-group full"><label>Entreprise / atelier (facultatif)</label><input name="company" value="${esc(p.company||"")}" maxlength="120" placeholder="Nom de ton atelier"></div>
   <div class="form-group full"><label>Téléphone (facultatif)</label><input name="phone" value="${esc(p.phone||"")}" maxlength="30" placeholder="Ton numéro de téléphone"></div>
-  <div class="form-group full"><button class="btn" type="submit">Enregistrer mon profil</button><p id="profileMessage" class="auth-message" aria-live="polite"></p></div>
- </form></section>
+  <div class="form-group full"><div class="toolbar"><button class="btn" type="submit">Enregistrer les modifications</button><button class="btn secondary" type="button" onclick="window.toggleProfileEdit(false)">Annuler</button></div><p id="profileMessage" class="auth-message" aria-live="polite"></p></div>
+ </form>`:`
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+  <div class="report-box"><span style="font-size:11px;color:var(--muted)">Nom</span><div style="font-size:14px;margin-top:7px">${shown(p.lastName)}</div></div>
+  <div class="report-box"><span style="font-size:11px;color:var(--muted)">Prénom(s)</span><div style="font-size:14px;margin-top:7px">${shown(p.firstName)}</div></div>
+  <div class="report-box"><span style="font-size:11px;color:var(--muted)">Adresse e-mail</span><div style="font-size:14px;margin-top:7px;overflow-wrap:anywhere">${shown(window.currentUser?.email||p.email)}</div></div>
+  <div class="report-box"><span style="font-size:11px;color:var(--muted)">Entreprise / atelier</span><div style="font-size:14px;margin-top:7px">${shown(p.company)}</div></div>
+  <div class="report-box"><span style="font-size:11px;color:var(--muted)">Téléphone</span><div style="font-size:14px;margin-top:7px">${shown(p.phone)}</div></div>
+ </div>`;
+ page("Mon espace et paramètres","Gère ton profil professionnel et tes sauvegardes.",`
+ <section class="panel"><div class="panel-head"><div><h3>Mon profil professionnel</h3><span class="badge green">Compte connecté</span></div>${editing?'<button class="btn secondary small" type="button" onclick="window.toggleProfileEdit(false)">Annuler</button>':'<button class="btn small" type="button" onclick="window.toggleProfileEdit(true)">Modifier le profil</button>'}</div>
+ <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
+ ${profileContent}</section>
  <section class="panel"><div class="panel-head"><h3>Synchronisation en ligne</h3><span class="badge" id="syncStateLabel">Préparation...</span></div><p id="syncStateDescription" style="color:var(--muted);font-size:12px;line-height:1.6">Préparation de la synchronisation de tes données personnelles avec ton compte.</p><p style="font-size:12px;line-height:1.6">Tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures seront associés à ton compte. Tu pourras les retrouver sur un autre appareil en te connectant avec la même adresse e-mail. Les modifications faites hors connexion seront mises en attente et envoyées au retour d'Internet.</p></section>
  <section class="panel"><h3>Sauvegarder les données</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">Télécharge une copie de tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures.</p><button class="btn" onclick="exportData()">Télécharger une sauvegarde</button></section>
  <section class="panel"><h3>Restaurer une sauvegarde</h3><p style="color:var(--muted);font-size:12px;line-height:1.6">La restauration remplacera les données actuellement présentes dans cet espace utilisateur.</p><input type="file" class="field" id="importFile" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="importData()">Restaurer la sauvegarde</button></section>
  <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
  <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>`);
 }
+window.toggleProfileEdit=(editing)=>{window.profileEditMode=editing;renderSettings();};
 function exportData(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="sauvegarde-atelier-mi.json";a.click();URL.revokeObjectURL(url);toast("Sauvegarde téléchargée.");
@@ -842,6 +854,9 @@ document.addEventListener("submit",async event=>{
     window.atelierProfile=profile;
     localStorage.setItem("atelierMI_profile_"+auth.currentUser.uid,JSON.stringify(profile));
     message.textContent="Profil enregistré avec succès.";
+    window.profileEditMode=false;
+    renderSettings();
+    toast("Profil professionnel mis à jour.");
   }catch(error){
     console.error(error);
     message.textContent="Impossible d'enregistrer le profil en ligne. Vérifie ta connexion.";
