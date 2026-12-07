@@ -721,8 +721,10 @@ document.addEventListener("submit",async event=>{
   }
 });
 
+// Attendre que Firebase ait terminé de restaurer la session avant d'afficher une page.
+await auth.authStateReady();
+
 onAuthStateChanged(auth,async user=>{
-  document.getElementById("authLoading")?.classList.add("hidden");
   window.currentUser=user;
   window.setAtelierCurrentUser(user);
   if(user){
@@ -760,6 +762,8 @@ onAuthStateChanged(auth,async user=>{
     window.atelierProfile=null;
     showView("welcome");
   }
+  // L'écran de chargement ne disparaît qu'une fois l'écran définitif prêt.
+  document.getElementById("authLoading")?.classList.add("hidden");
 });
 </script>
   
