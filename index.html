@@ -342,6 +342,15 @@ window.setAtelierCurrentUser=setAtelierCurrentUser;
 function saveDB(){
  if(!currentUser || !currentUser.uid) return;
  localStorage.setItem(DB_KEY,JSON.stringify(db));
+ // Garder une trace locale tant que Firebase n'a pas confirmé l'envoi.
+ const uid=currentUser.uid;
+ try{
+  localStorage.setItem("atelierMI_cloud_pending_"+uid+"_v1","1");
+  const revisionKey="atelierMI_cloud_revision_"+uid+"_v1";
+  localStorage.setItem(revisionKey,String(Number(localStorage.getItem(revisionKey)||0)+1));
+ }catch(error){
+  console.error("Atelier MI : impossible de marquer les modifications en attente",error);
+ }
  if(typeof window.scheduleAtelierCloudSync==="function") window.scheduleAtelierCloudSync();
 }
 function switchUserData(uid){
@@ -650,20 +659,33 @@ async function writeWorkspaceSnapshot(uid){
   if(workspaceSyncRunning){workspaceSyncAgain=true;return;}
   workspaceSyncRunning=true;
   updateWorkspaceSyncStatus("Synchronisation...","Envoi des dernières modifications vers ton espace privé.");
+  const pendingKey="atelierMI_cloud_pending_"+uid+"_v1";
+  const revisionKey="atelierMI_cloud_revision_"+uid+"_v1";
+  const revisionAtStart=Number(localStorage.getItem(revisionKey)||0);
   try{
-    const writes=workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
-      items:Array.isArray(db[key])?db[key]:[],
+    // Capturer un instantané cohérent avant l'envoi.
+    const snapshot=normalizeDB(JSON.parse(JSON.stringify(db)));
+    await Promise.all(workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
+      items:Array.isArray(snapshot[key])?snapshot[key]:[],
       updatedAt:serverTimestamp()
-    }));
-    await Promise.all(writes);
-    updateWorkspaceSyncStatus("Synchronisé","Toutes les données de cet espace sont à jour sur Firebase.");
+    })));
+    if(Number(localStorage.getItem(revisionKey)||0)===revisionAtStart){
+      localStorage.removeItem(pendingKey);
+      updateWorkspaceSyncStatus("Synchronisé","Les dernières modifications ont été confirmées par Firebase.");
+    }else{
+      updateWorkspaceSyncStatus("Synchronisation...","De nouvelles modifications sont encore à envoyer.");
+      workspaceSyncAgain=true;
+    }
   }catch(error){
     console.error("Atelier MI : synchronisation en attente",error);
     updateWorkspaceSyncStatus(navigator.onLine?"En attente":"Hors connexion",
       navigator.onLine?"Les modifications sont conservées sur cet appareil. La synchronisation sera réessayée automatiquement.":"Tes modifications restent enregistrées sur cet appareil et seront envoyées au retour d'Internet.");
   }finally{
     workspaceSyncRunning=false;
-    if(workspaceSyncAgain){workspaceSyncAgain=false;writeWorkspaceSnapshot(uid);}
+    if(workspaceSyncAgain){
+      workspaceSyncAgain=false;
+      if(workspaceSyncReady&&auth.currentUser?.uid===uid)writeWorkspaceSnapshot(uid);
+    }
   }
 }
 function scheduleWorkspaceSync(){
@@ -680,13 +702,30 @@ async function initializeWorkspaceSync(user){
   updateWorkspaceSyncStatus("Connexion au cloud...","Vérification des données associées à ton compte.");
   try{
     const remote=await getDocsFromServer(collection(firestore,"users",uid,"workspace"));
+    const pendingKey="atelierMI_cloud_pending_"+uid+"_v1";
+    const revisionKey="atelierMI_cloud_revision_"+uid+"_v1";
+    const hasLocalPendingChanges=localStorage.getItem(pendingKey)==="1";
     if(remote.empty){
       // Premier démarrage : envoyer les données locales existantes sans les effacer.
       updateWorkspaceSyncStatus("Premier transfert...","Création de ton espace cloud personnel.");
+      const revisionAtStart=Number(localStorage.getItem(revisionKey)||0);
+      const localSnapshot=normalizeDB(JSON.parse(JSON.stringify(db)));
       await Promise.all(workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
-        items:Array.isArray(db[key])?db[key]:[],
+        items:Array.isArray(localSnapshot[key])?localSnapshot[key]:[],
         updatedAt:serverTimestamp()
       })));
+      if(Number(localStorage.getItem(revisionKey)||0)===revisionAtStart) localStorage.removeItem(pendingKey);
+    }else if(hasLocalPendingChanges){
+      // Priorité aux modifications locales non confirmées : ne pas les remplacer
+      // par une version cloud plus ancienne au retour de la connexion.
+      updateWorkspaceSyncStatus("Récupération des modifications...","Envoi des changements conservés sur cet appareil.");
+      const revisionAtStart=Number(localStorage.getItem(revisionKey)||0);
+      const localSnapshot=normalizeDB(JSON.parse(JSON.stringify(db)));
+      await Promise.all(workspaceCollections.map(key=>setDoc(workspaceRef(uid,key),{
+        items:Array.isArray(localSnapshot[key])?localSnapshot[key]:[],
+        updatedAt:serverTimestamp()
+      })));
+      if(Number(localStorage.getItem(revisionKey)||0)===revisionAtStart) localStorage.removeItem(pendingKey);
     }else{
       const cloudData={...emptyDB};
       remote.forEach(item=>{
@@ -705,6 +744,7 @@ async function initializeWorkspaceSync(user){
       })));
     }
     workspaceSyncReady=true;
+    if(localStorage.getItem(pendingKey)==="1") scheduleWorkspaceSync();
     workspaceUnsubscribers=workspaceCollections.map(key=>onSnapshot(
       workspaceRef(uid,key),
       {includeMetadataChanges:true},
