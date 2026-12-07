@@ -694,14 +694,16 @@ async function createDailyCloudBackup(uid){
     const existing=await getDoc(backupRef);
     if(!existing.exists()){
       const data=current.data()||{};
+      if(!Array.isArray(data.items)||data.items.length===0)continue;
       backupWrites.push(setDoc(backupRef,{
         collection:key,
-        items:Array.isArray(data.items)?data.items:[],
+        items:data.items,
         backupDate:day,
         createdAt:serverTimestamp()
       }));
     }
   }
+  if(backupWrites.length===0)return;
   await Promise.all(backupWrites);
   // Conserver les sept sauvegardes quotidiennes les plus récentes par collection.
   const allBackups=await getDocs(query(backupCollection,orderBy("createdAt","desc")));
