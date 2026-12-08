@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,san
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .app{height:100vh;height:100dvh;min-height:0;display:none}
-.sidebar{width:250px;background:#101010;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20;overflow:hidden;overscroll-behavior:contain;touch-action:pan-x}
+.sidebar{width:250px;background:#101010;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .brand{padding:5px 10px 24px;border-bottom:1px solid var(--line);margin-bottom:18px}
 .brand h1{font-size:23px;letter-spacing:1px;margin:0}.brand h1 span{color:var(--blue)}
 .brand p{color:var(--muted);font-size:11px;margin:6px 0 0}
@@ -95,7 +95,7 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 .mobile-menu{display:none}
 @media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
 @media(max-width:700px){
- .sidebar{width:82px;height:100vh;height:100dvh;inset:0 auto 0 0;padding:12px 6px;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;touch-action:pan-x;background:#101010;border-right:1px solid var(--line);border-top:0}
+ .sidebar{width:82px;height:100vh;height:100dvh;inset:0 auto 0 0;padding:12px 6px;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:#101010;border-right:1px solid var(--line);border-top:0}
  .brand{padding:5px 2px 14px;margin-bottom:10px;text-align:center}
  .brand h1{font-size:12px;letter-spacing:0}
  .brand h1 span{color:var(--blue)}
