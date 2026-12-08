@@ -212,6 +212,20 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 .password-confirm-cancel{background:transparent;color:inherit}
 .password-confirm-submit{background:var(--primary,#d97706);color:#fff;border-color:transparent}
 
+
+.profile-photo-edit,.profile-photo-display{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.profile-avatar{width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--surface-2,#eee);border:2px solid var(--border,#ddd);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted);font-size:40px;padding:0}
+.profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-avatar-clickable{cursor:zoom-in;transition:transform .15s ease}
+.profile-avatar-clickable:hover{transform:scale(1.04)}
+.profile-photo-actions{display:grid;gap:9px;justify-items:start}
+.profile-photo-actions .btn{margin:0}
+.profile-photo-help{font-size:12px;color:var(--muted)}
+.profile-photo-lightbox{position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:22px;cursor:zoom-out}
+.profile-photo-lightbox img{max-width:min(92vw,720px);max-height:85vh;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.profile-photo-lightbox-close{position:absolute;top:18px;right:18px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:26px;cursor:pointer}
+@media(max-width:520px){.profile-avatar{width:92px;height:92px}}
+
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -598,10 +612,11 @@ function renderAccount(){
  const p=window.atelierProfile||{};
  const editing=window.profileEditMode===true;
  const shown=(value)=>value?esc(value):'<span style="color:var(--muted)">Non renseigné</span>';
- const photoPanel=`<div class="form-group full"><label>Photo de profil</label><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div style="width:88px;height:88px;border-radius:50%;overflow:hidden;background:var(--surface-2,#eee);display:flex;align-items:center;justify-content:center;border:2px solid var(--border,#ddd);flex-shrink:0">${p.photoDataUrl?`<img src="${p.photoDataUrl}" alt="Photo de profil" style="width:100%;height:100%;object-fit:cover">`:'<span style="font-size:34px">👤</span>'}</div><div style="display:grid;gap:8px"><input id="profilePhotoInput" type="file" accept="image/*" style="max-width:100%"><button class="btn secondary small" id="removeProfilePhoto" type="button" ${p.photoDataUrl?'':'disabled'}>Supprimer la photo</button><span id="photoMessage" style="font-size:12px;color:var(--muted)">Image JPG, PNG ou autre format image (5 Mo maximum).</span></div></div></div>`;
+ const editingPhotoPanel=`<div class="form-group full"><label>Photo de profil</label><div class="profile-photo-edit"><div class="profile-avatar">${p.photoDataUrl?`<img src="${p.photoDataUrl}" alt="Photo de profil">`:'<span>👤</span>'}</div><div class="profile-photo-actions"><label class="btn secondary small" for="profilePhotoInput">Changer la photo</label><input id="profilePhotoInput" type="file" accept="image/*" hidden><button class="btn secondary small" id="removeProfilePhoto" type="button" ${p.photoDataUrl?'':'disabled'}>Supprimer la photo</button><span id="photoMessage" class="profile-photo-help">Image JPG, PNG ou autre format image (5 Mo maximum).</span></div></div></div>`;
+ const displayPhotoPanel=`<div class="form-group full"><label>Photo de profil</label><div class="profile-photo-display">${p.photoDataUrl?`<button class="profile-avatar profile-avatar-clickable" type="button" data-open-profile-photo aria-label="Agrandir la photo de profil"><img src="${p.photoDataUrl}" alt="Photo de profil"></button>`:'<div class="profile-avatar"><span>👤</span></div>'}</div></div>`;
  const profileContent=editing?`
  <form id="profileForm" class="form-grid">
-  ${photoPanel}
+  ${editingPhotoPanel}
   <div class="form-group"><label>Nom</label><input name="lastName" value="${esc(p.lastName||"")}" required maxlength="80"></div>
   <div class="form-group"><label>Prénom(s)</label><input name="firstName" value="${esc(p.firstName||"")}" required maxlength="100"></div>
   <div class="form-group full"><label>Adresse e-mail de connexion</label><input value="${esc(window.currentUser?.email||p.email||"")}" disabled></div>
@@ -609,7 +624,7 @@ function renderAccount(){
   <div class="form-group full"><label>Téléphone (facultatif)</label><input name="phone" value="${esc(p.phone||"")}" maxlength="30" placeholder="Ton numéro de téléphone"></div>
   <div class="form-group full"><div class="toolbar"><button class="btn" type="submit">Enregistrer les modifications</button><button class="btn secondary" type="button" onclick="window.toggleProfileEdit(false)">Annuler</button></div><p id="profileMessage" class="auth-message" aria-live="polite"></p></div>
  </form>`:`
- ${photoPanel}
+ ${displayPhotoPanel}
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
   <div class="report-box"><span style="font-size:11px;color:var(--muted)">Nom</span><div style="font-size:14px;margin-top:7px">${shown(p.lastName)}</div></div>
   <div class="report-box"><span style="font-size:11px;color:var(--muted)">Prénom(s)</span><div style="font-size:14px;margin-top:7px">${shown(p.firstName)}</div></div>
@@ -1111,7 +1126,32 @@ document.addEventListener("change",async event=>{
  }
 });
 document.addEventListener("click",event=>{
- if(event.target.id==="removeProfilePhoto")saveProfilePhoto("");
+ if(event.target.closest("#removeProfilePhoto")){saveProfilePhoto("");return;}
+ const photoButton=event.target.closest("[data-open-profile-photo]");
+ if(!photoButton)return;
+ const src=window.atelierProfile?.photoDataUrl;
+ if(!src)return;
+ const overlay=document.createElement("div");
+ overlay.className="profile-photo-lightbox";
+ overlay.setAttribute("role","dialog");
+ overlay.setAttribute("aria-modal","true");
+ overlay.setAttribute("aria-label","Photo de profil agrandie");
+ const image=document.createElement("img");
+ image.src=src;
+ image.alt="Photo de profil agrandie";
+ const close=document.createElement("button");
+ close.type="button";
+ close.className="profile-photo-lightbox-close";
+ close.setAttribute("aria-label","Fermer");
+ close.textContent="×";
+ const dismiss=()=>{overlay.remove();document.removeEventListener("keydown",onKey);};
+ const onKey=e=>{if(e.key==="Escape")dismiss();};
+ close.addEventListener("click",dismiss);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)dismiss();});
+ overlay.append(image,close);
+ document.body.appendChild(overlay);
+ document.addEventListener("keydown",onKey);
+ close.focus();
 });
 document.addEventListener("submit",async event=>{
   if(event.target.id!=="profileForm")return;
