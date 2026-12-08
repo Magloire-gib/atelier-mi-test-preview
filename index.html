@@ -307,6 +307,8 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
 <div class="toast" id="toast"></div>
 
 <script>
+let currentUser = null;
+window.setAtelierCurrentUser = function(user){ currentUser = user; };
 let DB_KEY = "atelierMI_full_v1";
 const emptyDB = {clients:[],devices:[],interventions:[],diagnostics:[],knowledge:[],stock:[],invoices:[],auditLog:[]};
 let db = loadDB();
@@ -318,7 +320,6 @@ const builtInLibrary = [{"id": "c01", "title": "Méthode générale de diagnosti
 let firebaseApp = null;
 let firebaseAuth = null;
 let firebaseDB = null;
-let currentUser = null;
 function normalizeDB(data){
  const normalized = {...emptyDB,...(data && typeof data === "object" ? data : {})};
  // Une ancienne sauvegarde peut contenir une collection absente ou invalide.
@@ -339,8 +340,6 @@ function loadDB(){
  }
 }
 
-function setAtelierCurrentUser(user){ currentUser=user; }
-window.setAtelierCurrentUser=setAtelierCurrentUser;
 function addAuditEntry(action,collectionKey,item,previous=null){
  if(!currentUser?.uid)return;
  const labels={clients:"Client",devices:"Appareil",interventions:"Intervention",diagnostics:"Diagnostic",knowledge:"Fiche technique",stock:"Article de stock",invoices:"Devis / facture"};
