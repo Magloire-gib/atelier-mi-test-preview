@@ -666,15 +666,16 @@ window.firebaseApp=app;
 window.firebaseAuth=auth;
 window.firebaseDB=firestore;
 
-// Cache Firestore sur cet appareil : permet de conserver les données et de mettre
-// les écritures en attente lorsque l'appareil est temporairement hors connexion.
+// Activation facultative du cache Firestore en arrière-plan.
+// Ne jamais attendre cette opération avant d'enregistrer l'état de session :
+ // sur certains navigateurs/appareils, IndexedDB peut rester bloqué.
 let persistenceReady=false;
-try{
-  await enableIndexedDbPersistence(firestore);
+enableIndexedDbPersistence(firestore).then(()=>{
   persistenceReady=true;
-}catch(error){
-  console.warn("Cache hors connexion Firestore non activé (mode multi-onglet ou navigateur non compatible).",error);
-}
+  console.info("Atelier MI : cache Firestore hors connexion activé.");
+}).catch(error=>{
+  console.warn("Atelier MI : cache Firestore hors connexion non activé.",error);
+});
 
 const workspaceCollections=["clients","devices","interventions","diagnostics","knowledge","stock","invoices","auditLog"];
 let workspaceUnsubscribers=[];
