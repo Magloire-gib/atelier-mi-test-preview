@@ -562,10 +562,25 @@ function openForm(key,id=null){
  document.getElementById("modal").classList.add("show");
 }
 function closeForm(){document.getElementById("modal").classList.remove("show");document.getElementById("dataForm").reset();editing=null;activeCollection=null;}
-function removeItem(key,id){
+async function requireAccountPassword(message){
+ const password=await window.atelierAskPassword(message||"Pour confirmer cette suppression, saisis le mot de passe de ton compte Atelier MI.");
+ if(password===null)return false;
+ if(!password.trim()){alert("Le mot de passe est obligatoire. Aucune suppression effectuée.");return false;}
+ try{
+  if(typeof window.atelierReauthenticate!=="function")throw new Error("La vérification du compte est indisponible. Recharge l’application puis réessaie.");
+  await window.atelierReauthenticate(password);
+  return true;
+ }catch(error){
+  console.error("Atelier MI : vérification avant suppression refusée",error);
+  alert(error.code==="auth/wrong-password"||error.code==="auth/invalid-credential"?"Mot de passe incorrect. Aucune suppression effectuée.":error.message||"Impossible de vérifier le mot de passe. Aucune suppression effectuée.");
+  return false;
+ }
+}
+async function removeItem(key,id){
  if(key==="clients"&&db.devices.some(x=>String(x.clientId)===String(id))){alert("Ce client possède des appareils enregistrés. Supprime ou réattribue d'abord ses appareils et historiques.");return;}
  if(key==="devices"&&(db.interventions.some(x=>String(x.deviceId)===String(id))||db.diagnostics.some(x=>String(x.deviceId)===String(id)))){alert("Cet appareil est lié à un diagnostic ou une intervention. Conserve-le pour préserver l'historique.");return;}
  if(!confirm("Confirmer la suppression de cet élément ?"))return;
+ if(!await requireAccountPassword())return;
  const item=db[key].find(x=>String(x.id)===String(id));
  if(item)addAuditEntry("Suppression",key,item);
  db[key]=db[key].filter(x=>x.id!==id);saveDB();render();toast("Élément supprimé.");
@@ -668,7 +683,7 @@ function importData(){
  const f=document.getElementById("importFile").files[0];if(!f){alert("Choisissez d'abord un fichier de sauvegarde.");return;}
  const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||typeof data!=="object")throw Error();db=normalizeDB(data);saveDB();render();toast("Sauvegarde restaurée.");}catch(e){alert("Fichier invalide ou incompatible.");}};reader.readAsText(f);
 }
-function resetData(){if(!confirm("Attention : toutes les données seront supprimées. Continuer ?"))return;db=JSON.parse(JSON.stringify(emptyDB));saveDB();render();toast("Données effacées.");}
+async function resetData(){if(!confirm("Attention : toutes les données seront supprimées. Continuer ?"))return;if(!await requireAccountPassword("Pour effacer toutes les données de ce compte sur cet appareil, saisis ton mot de passe."))return;db=JSON.parse(JSON.stringify(emptyDB));saveDB();render();toast("Données effacées.");}
 function printInvoice(id){
  const x=db.invoices.find(i=>i.id===id);if(!x)return;
  const w=window.open("","_blank");if(!w){alert("Autorisez les fenêtres contextuelles pour imprimer.");return;}
@@ -1125,8 +1140,12 @@ document.addEventListener("change",async event=>{
   if(message)message.textContent="Impossible de lire cette image. Essaie une autre photo.";
  }
 });
-document.addEventListener("click",event=>{
- if(event.target.closest("#removeProfilePhoto")){saveProfilePhoto("");return;}
+document.addEventListener("click",async event=>{
+ if(event.target.closest("#removeProfilePhoto")){
+  if(!confirm("Supprimer définitivement la photo de profil ?"))return;
+  if(!await requireAccountPassword("Pour supprimer ta photo de profil, saisis le mot de passe de ton compte Atelier MI."))return;
+  await saveProfilePhoto("");return;
+ }
  const photoButton=event.target.closest("[data-open-profile-photo]");
  if(!photoButton)return;
  const src=window.atelierProfile?.photoDataUrl;
