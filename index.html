@@ -399,6 +399,25 @@ const config = {
 };
 function statusBadge(s){let c=["Terminée","Livrée","Payé","Résolu","Accepté"].includes(s)?"green":["En attente","En diagnostic","En réparation","En attente de pièce","Envoyé"].includes(s)?"orange":["Annulé","Non résolu"].includes(s)?"red":"";return `<span class="badge ${c}">${esc(s||"—")}</span>`;}
 function page(title,subtitle,html){document.getElementById("pageTitle").textContent=title;document.getElementById("pageSubtitle").textContent=subtitle;document.getElementById("pageContent").innerHTML=html;document.getElementById("headerAdd").classList.toggle("hidden",!config[currentPage]);document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));}
+window.deleteAuditActivity=async function(id){
+ const entry=(db.auditLog||[]).find(item=>item.id===id);
+ if(!entry)return;
+ if(!confirm("Supprimer définitivement cette activité de l’historique ?"))return;
+ const password=prompt("Pour confirmer, saisis le mot de passe de ton compte Atelier MI :");
+ if(password===null)return;
+ if(!password.trim()){alert("Le mot de passe est obligatoire.");return;}
+ try{
+  if(typeof window.atelierReauthenticate!=="function")throw new Error("La vérification du compte est indisponible. Réessaie après avoir rechargé l’application.");
+  await window.atelierReauthenticate(password);
+  db.auditLog=(db.auditLog||[]).filter(item=>item.id!==id);
+  saveDB();
+  renderSettings();
+  toast("Activité supprimée.");
+ }catch(error){
+  console.error("Atelier MI : suppression d’activité refusée",error);
+  alert(error.code==="auth/wrong-password"||error.code==="auth/invalid-credential"?"Mot de passe incorrect. Aucune activité n’a été supprimée.":error.message||"Impossible de vérifier le mot de passe. Aucune activité n’a été supprimée.");
+ }
+};
 window.renderSettings=renderSettings;
 function render(){
  if(currentPage==="dashboard") return renderDashboard();
@@ -601,7 +620,7 @@ function renderBackup(){
 function renderSettings(){
  page("Paramètres","Consulte l’état de synchronisation, l’historique et les réglages de ton espace Atelier MI.",`
  <section class="panel"><div class="panel-head"><h3>Synchronisation en ligne</h3><span class="badge" id="syncStateLabel">Préparation...</span></div><p id="syncStateDescription" style="color:var(--muted);font-size:12px;line-height:1.6">Préparation de la synchronisation de tes données personnelles avec ton compte.</p><p style="font-size:12px;line-height:1.6">Tes clients, appareils, interventions, diagnostics, fiches techniques, stocks et factures seront associés à ton compte. Tu pourras les retrouver sur un autre appareil en te connectant avec la même adresse e-mail. Les modifications faites hors connexion seront mises en attente et envoyées au retour d'Internet.</p></section>
- <section class="panel"><div class="panel-head"><h3>Historique des opérations</h3><span class="badge">${(db.auditLog||[]).length} opération(s)</span></div><p style="color:var(--muted);font-size:12px;line-height:1.6">Les créations, modifications et suppressions sont enregistrées automatiquement avec le compte utilisateur et la date. Les 500 opérations les plus récentes sont conservées.</p>${(db.auditLog||[]).length ? '<div class="table-wrap"><table><thead><tr><th>Date et heure</th><th>Utilisateur</th><th>Opération</th><th>Élément</th></tr></thead><tbody>'+db.auditLog.slice(0,50).map(entry=>'<tr><td>'+esc(new Date(entry.at).toLocaleString("fr-FR"))+'</td><td>'+esc(entry.actor||entry.actorEmail||"Utilisateur")+'</td><td>'+esc(entry.action)+' — '+esc(entry.collectionLabel||entry.collection)+'</td><td>'+esc(entry.itemLabel||"Élément")+'</td></tr>').join("")+'</tbody></table></div>' : '<div class="empty">Aucune opération enregistrée pour le moment. Les prochaines créations, modifications et suppressions apparaîtront ici.</div>'}</section>
+ <section class="panel"><div class="panel-head"><h3>Historique des opérations</h3><span class="badge">${(db.auditLog||[]).length} opération(s)</span></div><p style="color:var(--muted);font-size:12px;line-height:1.6">Les créations, modifications et suppressions sont enregistrées automatiquement avec le compte utilisateur et la date. Les 500 opérations les plus récentes sont conservées.</p>${(db.auditLog||[]).length ? '<div class="table-wrap"><table><thead><tr><th>Date et heure</th><th>Utilisateur</th><th>Opération</th><th>Élément</th><th>Action</th></tr></thead><tbody>'+db.auditLog.slice(0,50).map(entry=>'<tr><td>'+esc(new Date(entry.at).toLocaleString("fr-FR"))+'</td><td>'+esc(entry.actor||entry.actorEmail||"Utilisateur")+'</td><td>'+esc(entry.action)+' — '+esc(entry.collectionLabel||entry.collection)+'</td><td>'+esc(entry.itemLabel||"Élément")+'</td><td><button class="btn danger small" type="button" onclick="deleteAuditActivity(\''+esc(entry.id)+\'\')">Supprimer</button></td></tr>').join("")+'</tbody></table></div>' : '<div class="empty">Aucune opération enregistrée pour le moment. Les prochaines créations, modifications et suppressions apparaîtront ici.</div>'}</section>
  <section class="panel"><h3>Informations</h3><p style="font-size:12px;color:var(--muted);line-height:1.8">Atelier MI · Version 1.2<br>Les données de travail sont enregistrées sur cet appareil et synchronisées avec ton espace privé Firebase lorsque la connexion est disponible.</p></section>
  <section class="panel"><h3>Réinitialisation</h3><p style="font-size:12px;color:var(--muted)">Supprime définitivement les données locales de ce compte sur cet appareil.</p><button class="btn danger" onclick="resetData()">Effacer toutes les données</button></section>
  `);
@@ -642,7 +661,7 @@ try {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
+  signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   getFirestore, doc, setDoc, getDoc, collection, getDocs, getDocsFromServer,
@@ -663,6 +682,11 @@ const auth=getAuth(app);
 const firestore=getFirestore(app);
 window.firebaseApp=app;
 window.firebaseAuth=auth;
+window.atelierReauthenticate=async(password)=>{
+ if(!auth.currentUser||!auth.currentUser.email)throw new Error("Aucun compte connecté.");
+ const credential=EmailAuthProvider.credential(auth.currentUser.email,password);
+ await reauthenticateWithCredential(auth.currentUser,credential);
+};
 window.firebaseDB=firestore;
 
 // Activation facultative du cache Firestore en arrière-plan.
