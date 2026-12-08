@@ -587,7 +587,7 @@ function renderAccount(){
  <section class="panel"><div class="panel-head"><div><h3>Mon profil professionnel</h3><span class="badge green">Compte connecté</span></div>${editing?'<button class="btn secondary small" type="button" onclick="window.toggleProfileEdit(false)">Annuler</button>':'<button class="btn small" type="button" onclick="window.toggleProfileEdit(true)">Modifier le profil</button>'}</div>
  <p style="color:var(--muted);font-size:12px;line-height:1.6">Ces informations pourront apparaître sur tes devis et factures. Ton adresse e-mail de connexion ne peut pas être modifiée ici.</p>
  ${profileContent}</section>
- );
+ `);
 }
 window.renderAccount=renderAccount;
 function renderBackup(){
