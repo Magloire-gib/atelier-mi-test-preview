@@ -197,6 +197,21 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
  .auth-form input{padding:11px}
 }
 
+
+.password-field{position:relative;width:100%}
+.password-field input{width:100%;padding-right:48px!important}
+.password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--muted,#888);cursor:pointer;font-size:18px;display:grid;place-items:center}
+.password-toggle:hover{background:rgba(128,128,128,.12)}
+.password-confirm-overlay{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:18px}
+.password-confirm-card{width:min(100%,420px);background:var(--panel,#1c2430);color:var(--text,#fff);border:1px solid var(--border,rgba(255,255,255,.12));border-radius:16px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.password-confirm-card h3{margin:0 0 8px;font-size:18px}
+.password-confirm-card p{margin:0 0 16px;color:var(--muted,#999);font-size:13px;line-height:1.5}
+.password-confirm-card input{width:100%;box-sizing:border-box;padding:13px 48px 13px 12px;border:1px solid var(--border,rgba(255,255,255,.2));border-radius:10px;background:var(--input,rgba(255,255,255,.06));color:inherit;font:inherit}
+.password-confirm-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.password-confirm-actions button{min-height:40px;padding:0 15px;border-radius:9px;border:1px solid var(--border,rgba(255,255,255,.15));cursor:pointer}
+.password-confirm-cancel{background:transparent;color:inherit}
+.password-confirm-submit{background:var(--primary,#d97706);color:#fff;border-color:transparent}
+
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -240,8 +255,8 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
             <div class="form-group"><label for="regLastName">Nom *</label><input id="regLastName" autocomplete="family-name" required maxlength="80" placeholder="Ton nom"></div>
             <div class="form-group"><label for="regFirstName">Prénom(s) *</label><input id="regFirstName" autocomplete="given-name" required maxlength="100" placeholder="Tes prénoms"></div>
             <div class="form-group full"><label for="regEmail">Adresse e-mail *</label><input id="regEmail" type="email" autocomplete="email" required placeholder="exemple@email.com"></div>
-            <div class="form-group"><label for="regPassword">Mot de passe *</label><input id="regPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="6 caractères minimum"></div>
-            <div class="form-group"><label for="regConfirm">Confirmer le mot de passe *</label><input id="regConfirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Répète le mot de passe"></div>
+            <div class="form-group"><label for="regPassword">Mot de passe *</label><div class="password-field"><input id="regPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="6 caractères minimum"><button class="password-toggle" type="button" data-toggle-password="regPassword" aria-label="Afficher le mot de passe" aria-pressed="false">👁</button></div></div>
+            <div class="form-group"><label for="regConfirm">Confirmer le mot de passe *</label><div class="password-field"><input id="regConfirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Répète le mot de passe"><button class="password-toggle" type="button" data-toggle-password="regConfirm" aria-label="Afficher le mot de passe" aria-pressed="false">👁</button></div></div>
             <div class="form-group full"><label for="regCompany">Nom de l'entreprise ou de l'atelier <span style="color:#888">(facultatif)</span></label><input id="regCompany" autocomplete="organization" maxlength="120" placeholder="Ex. : Magloire MI"></div>
             <div class="form-group full"><label for="regPhone">Téléphone <span style="color:#888">(facultatif)</span></label><input id="regPhone" type="tel" autocomplete="tel" maxlength="30" placeholder="Ton numéro de téléphone"></div>
           </div>
@@ -256,7 +271,7 @@ td{color:#d7e4f3}tr:last-child td{border-bottom:0}
         <p class="auth-description">Connecte-toi pour retrouver ton espace Atelier MI.</p>
         <form id="loginForm" class="auth-form">
           <div class="form-group"><label for="loginEmail">Adresse e-mail *</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="exemple@email.com"></div>
-          <div class="form-group"><label for="loginPassword">Mot de passe *</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Ton mot de passe"></div>
+          <div class="form-group"><label for="loginPassword">Mot de passe *</label><div class="password-field"><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Ton mot de passe"><button class="password-toggle" type="button" data-toggle-password="loginPassword" aria-label="Afficher le mot de passe" aria-pressed="false">👁</button></div></div>
           <button class="auth-back" id="forgotPasswordButton" type="button" style="justify-self:start;padding:0;color:#ffad33">Mot de passe oublié ?</button>
           <p class="auth-message" id="loginMessage" aria-live="polite"></p>
           <button class="btn" id="loginSubmit" type="submit">Se connecter</button>
@@ -403,7 +418,7 @@ window.deleteAuditActivity=async function(id){
  const entry=(db.auditLog||[]).find(item=>item.id===id);
  if(!entry)return;
  if(!confirm("Supprimer définitivement cette activité de l’historique ?"))return;
- const password=prompt("Pour confirmer, saisis le mot de passe de ton compte Atelier MI :");
+ const password=await window.atelierAskPassword("Pour confirmer, saisis le mot de passe de ton compte Atelier MI.");
  if(password===null)return;
  if(!password.trim()){alert("Le mot de passe est obligatoire.");return;}
  try{
@@ -646,6 +661,46 @@ function printInvoice(id){
  const owner=[p.firstName,p.lastName].filter(Boolean).join(" ")||"Atelier MI";
  const business=p.company||"Maintenance informatique";
  w.document.write(`<html><head><title>${esc(x.kind)} ${esc(x.number)}</title><style>body{font-family:Arial;padding:35px;color:#172033}h1{color:#d97706;margin-bottom:5px}.muted{color:#64748b;font-size:13px}hr{margin:25px 0;border:0;border-top:1px solid #ddd}p{line-height:1.7}.total{font-size:22px;font-weight:bold;margin-top:30px}</style></head><body><h1>${esc(p.company||"ATELIER MI")}</h1><p class="muted">${esc(owner)} · ${esc(business)}<br>${esc(p.email||window.currentUser?.email||"")}${p.phone?" · "+esc(p.phone):""}</p><hr><h2>${esc(x.kind)} : ${esc(x.number)}</h2><p><b>Client :</b> ${esc(x.client)}<br><b>Date :</b> ${esc(x.date||"")}</p><hr><h3>Description</h3><p>${esc(x.description)}</p><p class="total">Montant : ${money(x.amount)}</p><p>Statut : ${esc(x.status)}</p><hr><p>Merci pour votre confiance.</p><script>window.print();<\/script><!-- Redéploiement GitHub Pages après mise à jour des permissions Actions -->
+
+<script>
+(function(){
+ document.addEventListener("click",function(event){
+  const button=event.target.closest("[data-toggle-password]");
+  if(!button)return;
+  const input=document.getElementById(button.dataset.togglePassword);
+  if(!input)return;
+  const show=input.type==="password";
+  input.type=show?"text":"password";
+  button.setAttribute("aria-pressed",show?"true":"false");
+  button.setAttribute("aria-label",show?"Masquer le mot de passe":"Afficher le mot de passe");
+  button.textContent=show?"🙈":"👁";
+ });
+ window.atelierAskPassword=function(message){
+  return new Promise(resolve=>{
+   const overlay=document.createElement("div");
+   overlay.className="password-confirm-overlay";
+   overlay.innerHTML='<div class="password-confirm-card" role="dialog" aria-modal="true" aria-labelledby="passwordConfirmTitle"><h3 id="passwordConfirmTitle">Confirmer ton identité</h3><p></p><div class="password-field"><input type="password" autocomplete="current-password" placeholder="Ton mot de passe" required><button class="password-toggle" type="button" data-password-modal-toggle aria-label="Afficher le mot de passe" aria-pressed="false">👁</button></div><div class="password-confirm-actions"><button type="button" class="password-confirm-cancel">Annuler</button><button type="button" class="password-confirm-submit">Confirmer</button></div></div>';
+   overlay.querySelector("p").textContent=message;
+   const input=overlay.querySelector("input");
+   const finish=value=>{overlay.remove();resolve(value);};
+   overlay.querySelector(".password-confirm-cancel").addEventListener("click",()=>finish(null));
+   overlay.querySelector(".password-confirm-submit").addEventListener("click",()=>{if(!input.value.trim()){input.focus();return;}finish(input.value);});
+   overlay.querySelector("[data-password-modal-toggle]").addEventListener("click",event=>{
+    const button=event.currentTarget,show=input.type==="password";
+    input.type=show?"text":"password";
+    button.textContent=show?"🙈":"👁";
+    button.setAttribute("aria-pressed",show?"true":"false");
+    button.setAttribute("aria-label",show?"Masquer le mot de passe":"Afficher le mot de passe");
+   });
+   overlay.addEventListener("click",event=>{if(event.target===overlay)finish(null);});
+   input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();overlay.querySelector(".password-confirm-submit").click();}if(event.key==="Escape")finish(null);});
+   document.body.appendChild(overlay);
+   input.focus();
+  });
+ };
+})();
+</script>
+
 </body></html>`);
  w.document.close();
 }
