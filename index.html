@@ -1157,6 +1157,33 @@ onAuthStateChanged(auth,(user)=>{
 </script>
   
 <script>
+  // Diagnostic de secours : éviter un écran de vérification infini si le module Firebase échoue.
+  (function(){
+    const showStartupIssue = detail => {
+      const loading = document.getElementById("authLoading");
+      if (!loading || loading.classList.contains("hidden")) return;
+      const message = loading.querySelector("span");
+      if (message) message.textContent = "Le démarrage d'Atelier MI a rencontré un problème. Recharge la page.";
+      let info = document.getElementById("startupDiagnostic");
+      if (!info) {
+        info = document.createElement("small");
+        info.id = "startupDiagnostic";
+        info.style.cssText = "display:block;max-width:280px;margin:12px auto 0;color:#fca5a5;font-size:11px;overflow-wrap:anywhere";
+        loading.appendChild(info);
+      }
+      info.textContent = detail ? "Détail technique : " + String(detail).slice(0,180) : "La vérification de session n'a pas répondu après 15 secondes.";
+    };
+    window.addEventListener("error", event => {
+      showStartupIssue(event.message || event.error?.message || event.target?.src || "Erreur JavaScript ou chargement d'un script");
+    }, true);
+    window.addEventListener("unhandledrejection", event => {
+      showStartupIssue(event.reason?.message || event.reason || "Erreur asynchrone");
+    });
+    window.setTimeout(() => showStartupIssue("Aucune réponse du module de connexion après 15 secondes."), 15000);
+  })();
+</script>
+
+<script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(err => {
