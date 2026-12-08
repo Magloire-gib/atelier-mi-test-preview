@@ -1,0 +1,23 @@
+name: Atelier MI JavaScript syntax check
+on:
+  push:
+    branches: [cloud-sync]
+    paths:
+      - 'index.html'
+      - '.github/workflows/syntax-check.yml'
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract first classic script
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("index.html").read_text(encoding="utf-8")
+          start = s.index("<script>") + len("<script>")
+          end = s.index("</script>", start)
+          Path("/tmp/atelier-classic.js").write_text(s[start:end], encoding="utf-8")
+          PY
+      - name: Check JavaScript syntax
+        run: node --check /tmp/atelier-classic.js
